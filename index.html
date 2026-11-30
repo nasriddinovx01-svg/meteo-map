@@ -1,139 +1,361 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kuzatuv Meteo — Koordinata va Lokatsiya bo‘yicha Yog‘in</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body {
-      background: var(--tg-theme-bg-color, #0f172a);
-      color: var(--tg-theme-text-color, #ffffff);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    #header {
-      padding: 10px 14px;
-      background: var(--tg-theme-secondary-bg-color, #1e293b);
-      border-bottom: 1px solid rgba(255,255,255,0.1);
-      z-index: 1000;
-    }
-    #header h1 { font-size: 15px; font-weight: 700; }
-    #header span { font-size: 12px; opacity: 0.75; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meteo Map Uzbekistan</title>
 
-    #coordBar {
-      padding: 10px 14px;
-      background: var(--tg-theme-secondary-bg-color, #1e293b);
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 8px;
-      border-bottom: 1px solid rgba(255,255,255,0.1);
-      z-index: 1000;
-    }
-    .coord-input {
-      width: 100%;
-      padding: 9px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.2);
-      background: rgba(0,0,0,0.25);
-      color: #fff;
-      font-size: 13px;
-    }
-    #checkBtn {
-      padding: 9px 14px;
-      border: none;
-      border-radius: 8px;
-      background: #16a34a;
-      color: #fff;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-    }
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-    #map { flex: 1; width: 100%; z-index: 1; }
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
-    #panel {
-      padding: 14px;
-      background: var(--tg-theme-secondary-bg-color, #1e293b);
-      border-top: 1px solid rgba(255,255,255,0.1);
-      z-index: 1000;
-    }
-    .info-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .badge {
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 15px;
-      background: #2563eb;
-      color: #fff;
-    }
-    .coords { font-size: 12px; opacity: 0.85; line-height: 1.4; }
-    .btn-group { display: flex; gap: 8px; }
-    button.action-btn {
-      flex: 1;
-      padding: 11px;
-      border: none;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    #locBtn { background: rgba(255,255,255,0.12); color: var(--tg-theme-text-color, #fff); }
-    #sendBtn { background: var(--tg-theme-button-color, #2563eb); color: var(--tg-theme-button-text-color, #fff); }
-    #sendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
-  </style>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #101827;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    padding: 14px;
+    background: #172b45;
+}
+
+header h2 {
+    margin: 0;
+    font-size: 19px;
+}
+
+header p {
+    margin: 5px 0 0;
+    font-size: 12px;
+    color: #b8c7d9;
+}
+
+.controls {
+    padding: 12px;
+    background: #172b45;
+}
+
+button {
+    border: 0;
+    padding: 12px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#locBtn {
+    width: 100%;
+    background: #168c54;
+    color: white;
+}
+
+#sendBtn {
+    width: 100%;
+    background: #2876d5;
+    color: white;
+    margin-top: 8px;
+}
+
+#refreshBtn {
+    width: 100%;
+    background: #475569;
+    color: white;
+    margin-top: 8px;
+}
+
+#map {
+    width: 100%;
+    height: 58vh;
+    min-height: 350px;
+}
+
+.info {
+    padding: 13px;
+    background: #172b45;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+input[type=range] {
+    width: 100%;
+}
+
+button:disabled {
+    opacity: 0.5;
+}
+</style>
 </head>
+
 <body>
 
-  <div id="header">
-    <h1>@kuzatuv_meteo</h1>
-    <span>1–10-dekabr kutilayotgan yog‘in (koordinata / lokatsiya)</span>
-  </div>
+<header>
+<h2>🌦 METEO MAP UZBEKISTAN</h2>
+<p>O‘zbekiston yog‘in xaritasi va GPS kuzatuvi</p>
+</header>
 
-  <div id="coordBar">
-    <input id="latInput" class="coord-input" type="number" step="any" placeholder="Vertikal (Lat): 39.6542" />
-    <input id="lonInput" class="coord-input" type="number" step="any" placeholder="Gorizontal (Lon): 66.9597" />
-    <button id="checkBtn">Hisoblash</button>
-  </div>
+<div class="controls">
 
-  <div id="map"></div>
+<button id="locBtn">
+📍 LOKATSIYANI ANIQLASH
+</button>
 
-  <div id="panel">
-    <div class="info-row">
-      <div>
-        <div style="font-size: 12px; opacity: 0.7;">Lokatsiya bo‘yicha yog‘in miqdori:</div>
-        <div class="coords" id="coordText">Vertikal (Lat) va gorizontal (Lon) kiriting yoki lokatsiya yuboring</div>
-      </div>
-      <div class="badge" id="valueBadge">— mm</div>
-    </div>
-    <div class="btn-group">
-      <button id="locBtn" class="action-btn">📍 Mening joylashuvim</button>
-      <button id="sendBtn" class="action-btn" disabled>Botga yuborish</button>
-    </div>
-  </div>
+<button id="sendBtn" disabled>
+📤 LOKATSIYANI BOTGA YUBORISH
+</button>
 
-  <canvas id="hiddenCanvas" style="display:none;"></canvas>
+<button id="refreshBtn">
+🔄 XARITANI YANGILASH
+</button>
 
-  <script>
-    const tg = window.Telegram.WebApp;
-    tg.expand();
+</div>
 
-    // Xarita chegaralari: [janubiy_kenglik, g'arbiy_uzunlik], [shimoliy_kenglik, sharqiy_uzunlik]
-    const BOUNDS = [
-      [35.80, 54.60],
-      [46.30, 74.10]
-    ];
+<div id="map"></div>
 
-    const LEGEND = [
-      { rgb: [255, 255, 255], label
+<div class="info">
+
+<div id="status">
+Xarita yuklanmoqda...
+</div>
+
+<div id="coordinates">
+Koordinatalar: aniqlanmagan
+</div>
+
+<br>
+
+<label>Yog‘in xaritasi shaffofligi:</label>
+
+<input type="range"
+id="opacity"
+min="0"
+max="100"
+value="80">
+
+</div>
+
+<script>
+
+// TELEGRAM
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+// O'ZBEKISTON CHEGARALARI
+const bounds = [
+    [35.80, 54.60],
+    [46.30, 74.10]
+];
+
+// XARITA
+const map = L.map('map', {
+    zoomControl: true
+});
+
+L.tileLayer(
+    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        attribution: '&copy; OpenStreetMap'
+    }
+).addTo(map);
+
+map.fitBounds(bounds);
+
+// YOG'IN XARITASI
+const imagePath =
+'ozbekiston_multimodel_yogin_mm_v7.png';
+
+let rainLayer;
+
+function loadRainMap() {
+
+    if (rainLayer) {
+        map.removeLayer(rainLayer);
+    }
+
+    const imageURL =
+        imagePath + '?v=' + Date.now();
+
+    rainLayer = L.imageOverlay(
+        imageURL,
+        bounds,
+        {
+            opacity:
+            document.getElementById('opacity').value / 100,
+            interactive: false
+        }
+    );
+
+    rainLayer.on('load', function() {
+        document.getElementById('status').innerText =
+        '✅ Yog‘in xaritasi yuklandi';
+    });
+
+    rainLayer.on('error', function() {
+        document.getElementById('status').innerText =
+        '❌ PNG xaritasi topilmadi. Fayl nomi va manzilini tekshiring.';
+    });
+
+    rainLayer.addTo(map);
+}
+
+loadRainMap();
+
+// SHAFFOFLIK
+document.getElementById('opacity')
+.addEventListener('input', function() {
+
+    if (rainLayer) {
+        rainLayer.setOpacity(this.value / 100);
+    }
+
+});
+
+// GPS
+let userLat = null;
+let userLon = null;
+let userMarker = null;
+
+document.getElementById('locBtn')
+.addEventListener('click', function() {
+
+    if (!navigator.geolocation) {
+
+        alert('Telefon GPS xizmatini qo‘llab-quvvatlamaydi');
+        return;
+    }
+
+    document.getElementById('status').innerText =
+    '📡 Joylashuv aniqlanmoqda...';
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            userLat = position.coords.latitude;
+            userLon = position.coords.longitude;
+
+            document.getElementById('coordinates').innerText =
+            'Latitude: ' + userLat.toFixed(5) +
+            ' | Longitude: ' + userLon.toFixed(5);
+
+            if (userMarker) {
+                map.removeLayer(userMarker);
+            }
+
+            userMarker = L.marker(
+                [userLat, userLon]
+            ).addTo(map);
+
+            userMarker.bindPopup(
+                '📍 Sizning joylashuvingiz'
+            ).openPopup();
+
+            map.setView(
+                [userLat, userLon],
+                11
+            );
+
+            document.getElementById('status').innerText =
+            '✅ Lokatsiya muvaffaqiyatli aniqlandi';
+
+            document.getElementById('sendBtn').disabled =
+            false;
+
+        },
+
+        function(error) {
+
+            let message = 'Lokatsiyani aniqlab bo‘lmadi';
+
+            if (error.code === 1) {
+                message = 'Lokatsiya ruxsati berilmadi';
+            }
+
+            if (error.code === 2) {
+                message = 'GPS signali mavjud emas';
+            }
+
+            if (error.code === 3) {
+                message = 'GPS so‘rovi vaqti tugadi';
+            }
+
+            document.getElementById('status').innerText =
+            '❌ ' + message;
+
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 20000,
+            maximumAge: 0
+        }
+
+    );
+
+});
+
+// TELEGRAM BOTGA YUBORISH
+document.getElementById('sendBtn')
+.addEventListener('click', function() {
+
+    if (userLat === null || userLon === null) {
+        return;
+    }
+
+    const data = {
+        type: 'user_location',
+        latitude: userLat,
+        longitude: userLon,
+        accuracy: 'GPS',
+        time: new Date().toISOString()
+    };
+
+    if (tg.initData) {
+
+        tg.sendData(JSON.stringify(data));
+
+        document.getElementById('status').innerText =
+        '✅ Lokatsiya botga yuborildi';
+
+    } else {
+
+        const text =
+        userLat + ', ' + userLon;
+
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(text)
+            .then(() => {
+                alert('Koordinatalar nusxalandi: ' + text);
+            });
+        } else {
+            alert('Koordinatalar: ' + text);
+        }
+
+    }
+
+});
+
+// XARITANI YANGILASH
+document.getElementById('refreshBtn')
+.addEventListener('click', function() {
+
+    loadRainMap();
+
+});
+
+</script>
+
+</body>
+</html>
     
