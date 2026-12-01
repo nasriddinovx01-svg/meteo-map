@@ -63,9 +63,9 @@ const url=k=>'f'+String(k).padStart(2,'0')+'.png';
 
 // ---- xarita ----
 const map=L.map('map',{zoomControl:true,attributionControl:true}).setView([41.0,64.5],6);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{maxZoom:12,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO · © @kuzatuv_meteo'}).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:12,attribution:'Tiles © Esri · © @kuzatuv_meteo'}).addTo(map);
 map.createPane('lbl').classList.add('lbl');
-L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',{maxZoom:12,subdomains:'abcd',pane:'lbl'}).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:12,pane:'lbl'}).addTo(map);
 // ikki qatlam: silliq almashish (crossfade)
 const ovs=[L.imageOverlay(url(0),BOUNDS,{opacity:OPACITY,interactive:false}).addTo(map),
            L.imageOverlay(url(1),BOUNDS,{opacity:0,interactive:false}).addTo(map)];
@@ -163,7 +163,7 @@ function stop(){playing=false;clearInterval(timer)}
 function start(){clearInterval(timer);playing=true;timer=setInterval(()=>show((cur+1)%NK),900)}
 let resume;
 // barcha kadrlarni oldindan yuklash
-let loaded=0;const go=()=>{if(!playing&&++loaded>=NK)start()};for(let k=0;k<NK;k++){const im=new Image();im.onload=im.onerror=go;im.src=url(k)}
+let loaded=0;const go=()=>{if(!playing&&++loaded>=NK)start()};for(let k=0;k<NK;k++){const im=new Image();im.onload=go;im.onerror=()=>{go();if(!window._e){window._e=1;alert('Rasm topilmadi: '+im.src.split('/').pop()+' — fayl GitHub’ga yuklanmagan')}};im.src=url(k)}
 setTimeout(()=>{if(!playing)start()},8000);
 load().then(()=>refresh());
 refresh();
