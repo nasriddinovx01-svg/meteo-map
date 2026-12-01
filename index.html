@@ -12,11 +12,13 @@ h1{font-size:1.3rem;margin:0;letter-spacing:.3px}
 .sub{color:var(--mu);font-size:.9rem}
 .btns{padding:6px 14px;display:grid;gap:8px}
 button,select{font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px;color:#fff;width:100%}
-#loc{background:#178b52}#play{background:#2a7bd9}
+#loc{background:#178b52}.tc{background:#fffffff0;color:#12263a;padding:6px 10px;border-radius:8px;font:700 13px system-ui;box-shadow:0 1px 4px #0004}.mlg{background:#fffffff0;color:#12263a;padding:6px 8px;border-radius:8px;font:600 10px system-ui;box-shadow:0 1px 4px #0004;width:170px}.mlg .s{display:flex;height:10px}.mlg .s i{flex:1}.mlg .t{display:flex;margin-top:2px}.mlg .t span{flex:1;text-align:left}
 select{background:#3a4d66;font-weight:500}
 #map{height:62vh;min-height:380px;margin-top:8px}
 .leaflet-image-layer{transition:opacity .45s linear}
 .leaflet-pane.lbl{z-index:450;pointer-events:none}
+.pn{background:none;border:0}
+.pn span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:700 11px/1 system-ui,sans-serif;color:#1b2a3a;letter-spacing:.2px;text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 4px #fff,0 0 4px #fff}
 .card{background:var(--card);margin:10px 12px;border-radius:14px;padding:12px}
 #time{font-size:1.15rem;font-weight:700}
 input[type=range]{width:100%;margin:6px 0}
@@ -32,7 +34,6 @@ canvas{width:100%;display:block}
 <div class="btns">
  <button id="loc">📍 LOKATSIYANI ANIQLASH</button>
  <select id="sel"><option value="">Yoki hududni tanlang…</option></select>
- <button id="play">▶ ANIMATSIYANI BOSHLASH</button>
 </div>
 <div id="map"></div>
 <div class="card">
@@ -58,7 +59,7 @@ const CITIES={"Nukus":[42.46,59.61],"Urganch":[41.55,60.64],"Zarafshon":[41.57,6
 const OPACITY=0.72;
 const $=id=>document.getElementById(id);
 let grid=null,S=null,pt=null,marker=null,cur=0,playing=false,timer=null,busy=false;
-const url=k=>'frames/f'+String(k).padStart(2,'0')+'.png';
+const url=k=>'f'+String(k).padStart(2,'0')+'.png';
 
 // ---- xarita ----
 const map=L.map('map',{zoomControl:true,attributionControl:true}).setView([41.0,64.5],6);
@@ -68,6 +69,18 @@ L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.
 // ikki qatlam: silliq almashish (crossfade)
 const ovs=[L.imageOverlay(url(0),BOUNDS,{opacity:OPACITY,interactive:false}).addTo(map),
            L.imageOverlay(url(1),BOUNDS,{opacity:0,interactive:false}).addTo(map)];
+// viloyat chegaralari (videodan ajratilgan, fon qatlamlari bilan bir xil koordinatada)
+L.imageOverlay('borders.png',BOUNDS,{opacity:0.8,interactive:false}).addTo(map);
+// viloyat nomlari (kichik yozuv); minZ - qaysi zoomdan boshlab ko'rinadi
+const PROV=[["Qoraqalpog‘iston R.",43.4,59.6,5],["Xorazm",41.4,60.8,6],["Navoiy",41.5,64.6,6],["Buxoro",40.0,63.8,6],["Qashqadaryo",38.8,66.0,6],["Surxondaryo",37.9,67.6,6],["Samarqand",39.7,66.8,6],["Jizzax",40.2,67.9,6],["Sirdaryo",40.5,68.7,7],["Toshkent v.",41.3,69.9,7],["Namangan",41.0,71.5,7],["Andijon",40.75,72.3,7],["Farg‘ona",40.4,71.6,7]];
+const pms=PROV.map(p=>({m:L.marker([p[1],p[2]],{pane:'lbl',interactive:false,keyboard:false,icon:L.divIcon({className:'pn',html:'<span>'+p[0]+'</span>',iconSize:[0,0]})}).addTo(map),z:p[3]}));
+function pnUpdate(){const z=map.getZoom();pms.forEach(o=>{const e=o.m.getElement();if(e)e.style.display=z>=o.z?'':'none'})}
+map.on('zoomend',pnUpdate);pnUpdate();
+const tcC=L.control({position:'topright'});tcC.onAdd=()=>{const d=L.DomUtil.create('div','tc');d.id='tc';d.textContent='—';return d};tcC.addTo(map);
+const lgC=L.control({position:'bottomleft'});lgC.onAdd=()=>{const d=L.DomUtil.create('div','mlg');
+ const lo=Math.min(...USED),hi=Math.max(...USED);let s='<div>Harorat, °C</div><div class="s">',t='<div class="t">';
+ for(let i=lo;i<=hi;i++){s+='<i style="background:rgb('+BAR[i].join(',')+')"></i>';t+='<span>'+(i%2===0?(-20+2*i):'')+'</span>'}
+ d.innerHTML=s+'</div>'+t+'</div>';return d};lgC.addTo(map);
 let front=0;
 async function show(k){
   if(busy)return;busy=true;
@@ -108,7 +121,7 @@ function setPoint(la,lo,name,zoom){
   refresh();
 }
 function refresh(){
-  $('time').textContent=label(cur)+' (UTC+5)';
+  $('time').textContent=label(cur)+' (UTC+5)';const tc=$('tc');if(tc)tc.textContent=label(cur);
   if(!pt)return;
   let html='<b>📍 '+($('where').textContent.split(' · ')[0].replace('📍 ',''))+'</b><br>Koordinata: '+pt[0].toFixed(5)+', '+pt[1].toFixed(5)+'<br>';
   if(!S){html+='Bu nuqta prognoz hududidan (O\'zbekiston) tashqarida.';$('now').textContent='—';$('rng').textContent='';}
@@ -138,7 +151,7 @@ function draw(){
 // ---- boshqaruv ----
 for(const n in CITIES){const o=document.createElement('option');o.value=n;o.textContent=n;$('sel').appendChild(o)}
 $('sel').onchange=e=>{const c=CITIES[e.target.value];if(c)setPoint(c[0],c[1],e.target.value,true)};
-$('sl').oninput=e=>{stop();show(+e.target.value)};
+$('sl').oninput=e=>{stop();show(+e.target.value);clearTimeout(resume);resume=setTimeout(start,5000)};
 map.on('click',e=>setPoint(e.latlng.lat,e.latlng.lng,'Xaritadan tanlangan nuqta',false));
 $('loc').onclick=()=>{
   if(!navigator.geolocation){alert("Brauzer joylashuvni qo'llamaydi. Hududni ro'yxatdan tanlang.");return}
@@ -146,14 +159,12 @@ $('loc').onclick=()=>{
   navigator.geolocation.getCurrentPosition(p=>{$('loc').textContent='✅ Lokatsiya muvaffaqiyatli aniqlandi';setPoint(p.coords.latitude,p.coords.longitude,'Sizning joylashuvingiz',true)},
    ()=>{$('loc').textContent='📍 LOKATSIYANI ANIQLASH';alert('Ruxsat berilmadi. Hududni ro‘yxatdan tanlang yoki xaritani bosing.')},{timeout:15000});
 };
-function stop(){playing=false;clearInterval(timer);$('play').textContent='▶ ANIMATSIYANI BOSHLASH'}
-$('play').onclick=()=>{
-  if(playing){stop();return}
-  playing=true;$('play').textContent='⏸ TO‘XTATISH';
-  timer=setInterval(()=>show((cur+1)%NK),900);
-};
+function stop(){playing=false;clearInterval(timer)}
+function start(){clearInterval(timer);playing=true;timer=setInterval(()=>show((cur+1)%NK),900)}
+let resume;
 // barcha kadrlarni oldindan yuklash
-for(let k=0;k<NK;k++){const im=new Image();im.src=url(k)}
+let loaded=0;const go=()=>{if(!playing&&++loaded>=NK)start()};for(let k=0;k<NK;k++){const im=new Image();im.onload=im.onerror=go;im.src=url(k)}
+setTimeout(()=>{if(!playing)start()},8000);
 load().then(()=>refresh());
 refresh();
 </script></body></html>
