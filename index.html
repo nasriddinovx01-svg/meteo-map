@@ -59,7 +59,7 @@ const CITIES={"Nukus":[42.46,59.61],"Urganch":[41.55,60.64],"Zarafshon":[41.57,6
 const OPACITY=0.72;
 const $=id=>document.getElementById(id);
 let grid=null,S=null,pt=null,marker=null,cur=0,playing=false,timer=null,busy=false;
-const url=k=>'f'+String(k).padStart(2,'0')+'.png';
+const SIZES=[19899, 20066, 20342, 20500, 19635, 19786, 19922, 19167, 19254, 19403, 19836, 20455, 20689, 21510, 21319, 21289, 21146, 21130, 20770, 20730, 20218, 20707, 21105, 21227, 20543, 20296, 19661, 20200, 18644, 18947, 19105, 19866, 19783, 19818, 20127, 20145, 19927, 20500, 19866, 20175, 20187, 20187, 20159, 20159, 20163, 20163, 20163, 20163];let FR=[];const url=k=>FR[k]||'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
 // ---- xarita ----
 const map=L.map('map',{zoomControl:true,attributionControl:true}).setView([41.0,64.5],6);
@@ -163,8 +163,11 @@ function stop(){playing=false;clearInterval(timer)}
 function start(){clearInterval(timer);playing=true;timer=setInterval(()=>show((cur+1)%NK),900)}
 let resume;
 // barcha kadrlarni oldindan yuklash
-let loaded=0;const go=()=>{if(!playing&&++loaded>=NK)start()};for(let k=0;k<NK;k++){const im=new Image();im.onload=go;im.onerror=()=>{go();if(!window._e){window._e=1;alert('Rasm topilmadi: '+im.src.split('/').pop()+' — fayl GitHub’ga yuklanmagan')}};im.src=url(k)}
-setTimeout(()=>{if(!playing)start()},8000);
+fetch('frames.pack').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{
+  let o=0;FR=SIZES.map(n=>{const u=URL.createObjectURL(new Blob([buf.slice(o,o+n)],{type:'image/png'}));o+=n;return u});
+  FR.forEach(u=>{const i=new Image();i.src=u});
+  show(0).then(()=>setTimeout(start,600));
+}).catch(()=>alert('frames.pack fayli topilmadi — GitHub’ga yuklang'));
 load().then(()=>refresh());
 refresh();
 </script></body></html>
