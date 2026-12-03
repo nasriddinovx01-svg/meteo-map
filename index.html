@@ -171,11 +171,17 @@ h1{font-size:1.02rem!important;line-height:1.15}
 .srl button b{display:block;font-size:.88rem}.srl button small{display:block;color:var(--mu);font-size:.72rem;margin-top:1px}
 .srm{padding:8px 10px;color:var(--mu);font-size:.8rem}
 .leaflet-bottom.leaflet-left{width:100%}
+.mlg{margin-bottom:26px!important}
+#mlg{display:flex;gap:8px;width:min(270px,calc(100vw - 110px))}
+#mlg .mb{flex:1;min-width:0}#mlg .mb+.mb{margin-top:0}
 .mlegend{margin:0 8px 20px 8px!important;max-width:430px;background:rgba(10,22,40,.76);padding:5px 9px 4px;border-radius:10px;color:#fff;box-shadow:0 2px 8px #0004}
 .mlegend .legend{height:9px!important;margin:0}
 .mlegend .lgt{height:12px!important;margin-top:2px!important;color:#dbe7f5;font-size:.62rem}
 .mlegend .lg{color:#dbe7f5;font-size:.64rem;text-align:left;margin-top:0}
 .mlegend #snowbox{margin-top:4px!important}
+.gob{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:3000;border:0;border-radius:26px;padding:12px 20px;font:700 15px system-ui,sans-serif;color:#fff;background:#df6630;box-shadow:0 4px 16px #0007;cursor:pointer;white-space:nowrap}
+.gob.up{background:#2b5f9e}
+body{padding-bottom:84px}
 </style></head><body>
 <header><img src="logo.png" alt="Logo" title="logo.png"><h1>3 kunlik yog‘ingarchilik kutilmasi</h1></header>
 <div class="btns">
@@ -194,10 +200,10 @@ h1{font-size:1.02rem!important;line-height:1.15}
 <div class="card">
  <div class="trow"><div id="time" hidden>—</div><button id="pp" aria-label="Animatsiyani to‘xtatish yoki boshlash">⏸</button><div class="days" id="days"></div></div>
  <input id="sl" type="range" min="0" max="39" value="0" aria-label="Vaqt">
- <div class="legend" id="leg"></div>
+ <div style="display:none"><div class="legend" id="leg"></div>
  <div class="lgt" id="lgt"></div>
  <div class="lg" id="lgtitle">Yog‘in, mm / 3 soat</div>
- <div id="snowbox" class="sn" style="display:none;margin-top:10px"><div class="legend" id="legS"></div><div class="lgt" id="lgtS"></div><div class="lg" id="lgtitleS">Qor, mm / 3 soat</div></div>
+ <div id="snowbox" class="sn" style="display:none;margin-top:10px"><div class="legend" id="legS"></div><div class="lgt" id="lgtS"></div><div class="lg" id="lgtitleS">Qor, mm / 3 soat</div></div></div>
 </div>
 <div class="card" id="info" style="display:none">
  <div class="mu" id="where"></div>
@@ -227,9 +233,9 @@ h1{font-size:1.02rem!important;line-height:1.15}
 <div class="card">
  <div class="trow"><div class="tt" id="ttime" hidden>—</div><button id="tpp" hidden aria-label="Animatsiyani to‘xtatish yoki boshlash">⏸</button><div class="days" id="tdays"></div></div>
  <input id="tsl" type="range" min="0" max="23" value="0" aria-label="Vaqt">
- <div class="legend" id="tleg"></div>
+ <div style="display:none"><div class="legend" id="tleg"></div>
  <div class="lgt" id="tlgt"></div>
- <div class="lg" id="tlgtitle">Harorat, °C (3 soatlik o‘rtacha)</div>
+ <div class="lg" id="tlgtitle">Harorat, °C (3 soatlik o‘rtacha)</div></div>
 </div>
 <div class="card" id="tinfo" style="display:none">
  <div class="mu" id="twhere"></div>
@@ -427,6 +433,7 @@ const bo=L.imageOverlay('border.png',BOUNDS,{opacity:1,interactive:false}).addTo
 const pms=PROV.map(p=>({m:L.marker([p[1],p[2]],{pane:'lbl',interactive:false,keyboard:false,icon:L.divIcon({className:'pn',html:'<span>'+p[0]+'</span>',iconSize:[0,0]})}).addTo(map),z:p[3]}));
 function pnUpdate(){const z=map.getZoom();pms.forEach(o=>{const e=o.m.getElement();if(e)e.style.display=z>=o.z?'':'none'})}
 map.on('zoomend',pnUpdate);pnUpdate();
+map.attributionControl.setPrefix(false);
 const tcC=L.control({position:'topright'});tcC.onAdd=()=>{const d=L.DomUtil.create('div','tc');d.id='tc';d.textContent='—';return d};tcC.addTo(map);
 const MSH=['yan','fev','mar','apr','may','iyn','iyl','avg','sen','okt','noy','dek'];
 const dcC=L.control({position:'topleft'});dcC.onAdd=()=>{const d=L.DomUtil.create('div','tc');d.id='dc';d.textContent='—';return d};dcC.addTo(map);L.control.zoom({position:'bottomright'}).addTo(map);
@@ -682,7 +689,7 @@ function buildDays(){
   b.onclick=()=>{stop();clearTimeout(resume);show(d*8);resume=setTimeout(start,8000)};el.appendChild(b)}}
 function statusLine(){
  const now=Date.now(),nx=nextSlot(now);
- $('status').textContent='Open-Meteo · yangilangan: '+tzClock(D.saved)+' · keyingi yangilanish: '+tzClock(nx)+' (Toshkent)'+(D.stale?' · ⚠ eski ma’lumot ishlatilmoqda (so‘rov bajarilmadi)':'')}
+ $('status').textContent='Oxirgi yangilanish: '+tzClock(D.saved)}
 function applyData(){
  buildModes();buildDays();$('sl').max=NF-1;FC={};updateLegend();statusLine();calcPT();
  const k=nowK();cur=k;show(k).then(()=>{refresh();prerender();loadThunder()});
@@ -971,7 +978,7 @@ function prerenderT(){const tok=++preTokT;let n=0;(function step(){if(tok!==preT
 
 // ---- xarita ----
 const m2=L.map('map2',{zoomControl:false,attributionControl:true,dragging:!L.Browser.mobile,zoomSnap:.25}).setView([41.0,64.5],6);
-window.m2=m2;
+window.m2=m2;window.setPointT=setPointT;m2.attributionControl.setPrefix(false);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Data © Open-Meteo · © @kuzatuv_meteo'}).addTo(m2);
 m2.createPane('lbl').classList.add('lbl');
 const BL='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -1086,7 +1093,7 @@ function buildDaysT(){
   b.onclick=()=>{stopT();clearTimeout(resume2);showT(d*8);resume2=setTimeout(startT,8000)};el.appendChild(b)}}
 function statusT(){
  const nx=tNextSlot(Date.now());
- $('tstatus').textContent='Open-Meteo · yangilangan: '+tzClock(T.saved)+' · keyingi yangilanish: '+tzClock(nx)+' (Toshkent)'+(T.stale?' · ⚠ eski ma’lumot ishlatilmoqda':'')}
+ $('tstatus').textContent='Oxirgi yangilanish: '+tzClock(T.saved)}
 function applyT(){
  $('tpp').hidden=false;buildModesT();buildDaysT();$('tsl').max=NF-1;FCT={};legendT();statusT();calcT();
  const k=tnowK();cur2=k;showT(k).then(()=>{refreshT();prerenderT()})}
@@ -1176,7 +1183,7 @@ if(L.Browser.mobile)document.querySelectorAll('.mapw').forEach(w=>{const h=w.que
 // O‘zbekiston to‘liq ko‘rinishi: foydalanuvchi xaritaga tegmaguncha o‘lcham o‘zgarsa qayta moslanadi
 const UZB=[[36.9,55.6],[45.9,73.6]];
 [[map,'map'],[m2,'map2']].forEach(([m,id])=>{const el=document.getElementById(id);let touched=false;
- const fit=()=>{if(touched)return;const z=m.getSize();if(z.x>60&&z.y>60){m.invalidateSize();m.fitBounds(UZB,{padding:[14,14],animate:false})}};
+ const fit=()=>{if(touched)return;const z=m.getSize();if(z.x>60&&z.y>60){m.invalidateSize();m.setMaxBounds(null);m.setMinZoom(0);m.fitBounds(BOUNDS,{padding:[0,0],animate:false});m.setMinZoom(m.getZoom());m.options.maxBoundsViscosity=1;m.setMaxBounds(BOUNDS)}};
  ['pointerdown','touchstart','wheel','keydown'].forEach(ev=>el.addEventListener(ev,()=>{touched=true},{passive:true,once:true}));
  if(window.ResizeObserver)new ResizeObserver(fit).observe(el);
  fit();[150,500,1200,2500].forEach(t=>setTimeout(fit,t));window.addEventListener('load',fit);window.addEventListener('resize',fit);window.addEventListener('orientationchange',()=>setTimeout(fit,300))});
@@ -1217,5 +1224,13 @@ addSearch(map,setPoint,'srch1');addSearch(m2,setPointT,'srch2');
 // ---- shkala xarita ichida (pastda) ----
 function legendInMap(m,ids){const C=L.control({position:'bottomleft'});
  C.onAdd=()=>{const d=L.DomUtil.create('div','mlegend');ids.forEach(i=>{const e=$(i);if(e)d.appendChild(e)});L.DomEvent.disableClickPropagation(d);return d};C.addTo(m)}
-legendInMap(map,['leg','lgt','lgtitle','snowbox']);legendInMap(m2,['tleg','tlgt','tlgtitle']);
+
+
+// ---- pastda qotib turuvchi yo‘naltiruvchi tugma ----
+{const b=document.createElement('button');b.type='button';b.className='gob';b.id='gob';document.body.appendChild(b);
+ const ts=document.getElementById('tsec');let inT=false;
+ const set=v=>{inT=v;b.className='gob'+(v?' up':'');b.textContent=v?'🌧 Yog‘in xaritasi':'🌡 Harorat xaritasi'};set(false);
+ const upd=()=>{const r=ts.getBoundingClientRect();set(r.top<innerHeight*.5)};
+ addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);
+ b.onclick=()=>{if(inT)scrollTo({top:0,behavior:'smooth'});else ts.scrollIntoView({behavior:'smooth',block:'start'})};upd()}
 </script></body></html>
