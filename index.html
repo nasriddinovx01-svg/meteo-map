@@ -1,173 +1,1221 @@
 <!DOCTYPE html>
 <html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Meteo Map Uzbekistan — harorat prognozi 1–5 dekabr</title>
+<title>3 kunlik yog‘ingarchilik kutilmasi</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{--bg:#0f2036;--card:#16304f;--tx:#eaf2fb;--mu:#9db3ca;--ac:#7cc0ff}
 *{box-sizing:border-box}body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+[hidden]{display:none!important}
 header{display:flex;gap:12px;align-items:center;padding:14px 14px 6px}
-header img{width:58px;height:58px}
+header img{width:58px;height:58px;object-fit:contain;flex:none;background:#ffffff12;border:1px solid #ffffff25;border-radius:12px;padding:5px}
 h1{font-size:1.3rem;margin:0;letter-spacing:.3px}
 .sub{color:var(--mu);font-size:.9rem}
 .btns{padding:6px 14px;display:grid;gap:8px}
 button,select{font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px;color:#fff;width:100%}
-#loc{background:#178b52}.tc{background:#fffffff0;color:#12263a;padding:6px 10px;border-radius:8px;font:700 13px system-ui;box-shadow:0 1px 4px #0004}.mlg{background:#fffffff0;color:#12263a;padding:6px 8px;border-radius:8px;font:600 10px system-ui;box-shadow:0 1px 4px #0004;width:170px}.mlg .s{display:flex;height:10px}.mlg .s i{flex:1}.mlg .t{display:flex;margin-top:2px}.mlg .t span{flex:1;text-align:left}
+#loc{background:#178b52}
 select{background:#3a4d66;font-weight:500}
-#map{height:62vh;min-height:380px;margin-top:8px}
+#mode{background:#2b5f9e;font-weight:600}
+.tc{background:#fffffff0;color:#12263a;padding:6px 10px;border-radius:8px;font:700 13px system-ui;box-shadow:0 1px 4px #0004}
+.mlg{background:#fffffff0;color:#12263a;padding:6px 8px 4px;border-radius:8px;font:600 10px system-ui;box-shadow:0 1px 4px #0004;width:190px}
+.mlg .s{height:10px;border-radius:3px}
+.mlg .mb+.mb{margin-top:6px}
+#vid,#tvid{background:#7b4fc9}#dl,#tdl{background:#178b52}
+.mgdl{margin-top:10px;background:#2b6fb5;padding:11px 8px;font-size:.9rem;border-radius:10px}
+#tsec .mgdl{background:#df6630}
+.sn{transition:opacity .3s}
+.mlg .t{position:relative;height:12px;margin-top:2px}
+.mapw{position:relative;margin-top:8px}
+#map{height:62vh;min-height:380px}
 .leaflet-image-layer{transition:opacity .45s linear}
+.leaflet-tile-pane{filter:saturate(.6) brightness(1.04)}
 .leaflet-pane.lbl{z-index:450;pointer-events:none}
 .pn{background:none;border:0}
 .pn span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:700 11px/1 system-ui,sans-serif;color:#1b2a3a;letter-spacing:.2px;text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 4px #fff,0 0 4px #fff}
+#ld{position:absolute;inset:0;z-index:1000;background:#0f2036d9;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:20px}
+.sp{width:34px;height:34px;border-radius:50%;border:4px solid #ffffff30;border-top-color:var(--ac);animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sp{animation-duration:3s}.leaflet-image-layer{transition:none}}
+#rt{background:#2b6fb5;width:auto;padding:11px 20px}
 .card{background:var(--card);margin:10px 12px;border-radius:14px;padding:12px}
-#time{font-size:1.15rem;font-weight:700}
-input[type=range]{width:100%;margin:6px 0}
-.legend{display:flex;height:16px;border-radius:5px;overflow:hidden}
-.legend i{flex:1}
-.lg{display:flex;justify-content:space-between;color:var(--mu);font-size:.8rem;margin-top:2px}
+.trow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#time{font-size:1.1rem;font-weight:700}
+.nb{font-size:.72rem;background:#e8553f;color:#fff;border-radius:6px;padding:2px 6px;vertical-align:2px;margin-left:4px;font-weight:700}
+#pp{width:46px;height:46px;border-radius:50%;padding:0;background:#2b6fb5;font-size:18px;flex:none}
+.days{display:flex;gap:6px;margin:10px 0 2px}
+.days button{width:auto;flex:1;padding:8px 2px;font-size:.78rem;font-weight:600;background:#22456c;border-radius:10px;line-height:1.2}
+.days button.on{background:var(--ac);color:#0f2036}
+input[type=range]{width:100%;margin:8px 0}
+.legend{height:16px;border-radius:5px}
+.lgt{position:relative;height:16px;margin-top:3px;color:var(--mu);font-size:.72rem}
+.lgt span,.mlg .t span{position:absolute;top:0;white-space:nowrap}
+.lg{color:var(--mu);font-size:.8rem;text-align:center}
 canvas{width:100%;display:block}
+canvas.mg{height:300px}
 .mu{color:var(--mu);font-size:.85rem}
 .big{font-size:2rem;font-weight:800;color:var(--ac)}
+.big small{font-size:.9rem;font-weight:600;color:var(--mu)}
+.mt{width:100%;border-collapse:collapse;margin-top:8px;font-size:.88rem}
+.mt th{color:var(--mu);font-weight:500;text-align:right;padding:2px 0;font-size:.78rem}
+.mt th:first-child{text-align:left}
+.mt td{padding:3px 0;border-top:1px solid #ffffff12;text-align:right}
+.mt td:first-child{text-align:left}
+.mt i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
 .leaflet-popup-content{font-size:15px;line-height:1.45}
+
+/* ---- ixcham tugmalar (1-xarita) ---- */
+.btns{grid-template-columns:1fr 1fr;gap:6px;padding:4px 12px}
+.btns button,.btns select{padding:10px 8px;font-size:.88rem;border-radius:10px;text-overflow:ellipsis;min-width:0}
+.btns>#dl,.btns>.mu,.btns>#tdl{grid-column:1/-1}
+.btns>.mu:empty{display:none}
+/* ---- 2-xarita: harorat ---- */
+.sec{margin-top:22px;border-top:1px solid #ffffff22;padding-top:6px}
+.sec h2{font-size:1.2rem;margin:8px 14px 0;letter-spacing:.3px}
+.sec .sub{margin:0 14px 4px}
+#map2{height:62vh;min-height:380px}
+#ld2{position:absolute;inset:0;z-index:1000;background:#0f2036d9;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:20px}
+#tloc{background:#178b52}
+#tmode{background:#2b5f9e;font-weight:600}
+#ld2.err .sp{display:none}
+#trt{background:#2b6fb5;width:auto;padding:11px 20px}
+#tpp{width:46px;height:46px;border-radius:50%;padding:0;background:#2b6fb5;font-size:18px;flex:none}
+.tt{font-size:1.1rem;font-weight:700}
+#tsec{background:linear-gradient(180deg,#14233a,#1d2a3f 40%,#2a2a36);border-top:3px solid #f19b40;margin-top:26px;padding-bottom:6px}
+#tsec h2{color:#ffd9a0;font-size:1.25rem}
+#tsec .card{background:#ffffff0d;border:1px solid #ffffff1c;border-left:4px solid #f19b40;border-radius:12px}
+#tsec .days button{background:#ffffff14;border:1px solid #ffffff1c}
+#tsec .days button.on{background:#f4c755;border-color:#f4c755;color:#2a2230}
+#tsec #tpp,#tsec #trt{background:#df6630}
+#tsec .tt{color:#ffe7bf}
+#tsec .big{color:#ffb55c}
+#tsec .legend,#tsec .mlg .blk{display:flex;gap:1px;height:14px;border-radius:3px;overflow:hidden}
+#tsec .mlg .blk{height:10px}
+.legend.blk i,#tsec .legend i,.mlg .blk i{flex:1}
+.mlg .blk{display:flex;gap:0;height:10px;overflow:hidden;border-radius:3px}
+.snw{background:none;border:0}.snw span{position:absolute;transform:translate(-50%,-50%);font-size:12px;line-height:1;color:#fff;opacity:.8;text-shadow:0 0 2px #1d4f91,0 0 3px #1d4f91,0 0 3px #1d4f91;pointer-events:none}
+
+/* ---- ixcham boshqaruv paneli ---- */
+.card{padding:8px 12px}
+#time,.tt{font-size:1.9rem;font-weight:800;line-height:1.1;letter-spacing:.3px}
+#time small,.tt small{font-size:.7rem;font-weight:500;color:var(--mu);letter-spacing:0}
+.nb{font-size:.7rem;vertical-align:6px}
+#pp,#tpp{width:38px;height:38px;font-size:15px}
+.days{margin:6px 0 0;gap:5px}
+.days button{padding:4px 2px;font-size:.72rem;line-height:1.15;border-radius:8px}
+input[type=range]{margin:2px 0;height:18px}
+.legend{height:12px}
+.lgt{height:14px;margin-top:2px}
+#tsec .legend{height:12px}
+/* harorat: mode tugmasi kichik */
+
+/* ---- kvadrat tugmalar: bir qatorda 4 ta ---- */
+.btns{grid-template-columns:repeat(4,76px);justify-content:start;gap:8px}
+.btns>#dl,.btns>#tdl,.btns>.mu{grid-column:1/-1}
+.btns .sq{position:relative;aspect-ratio:1;width:76px;height:76px;padding:4px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;font-weight:600;overflow:hidden;cursor:pointer}
+.sq b{font-size:1.55rem;line-height:1}
+.sq span{font-size:.66rem;line-height:1.1;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq.s1{background:#3a4d66}.sq.s2{background:#2b5f9e}
+.sq select{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;font-size:16px;cursor:pointer}
+#tsec .sq.s2{background:#df6630}
+.btns{grid-template-columns:repeat(4,minmax(0,76px))!important;gap:6px!important}
+.btns .sq{width:100%!important;height:auto!important;aspect-ratio:1!important;min-width:0}
+
+/* ---- meteogramma: nuqta ustidagi oynada ---- */
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--tx)}
+.leaflet-popup-content{margin:8px 10px;width:300px!important}
+.mgp #info,.mgp #tinfo{margin:0;padding:0;background:none;border:0;border-radius:0}
+.mgp canvas.mg{height:190px}
+.mgp .big{font-size:1.5rem}
+.mgp .mgdl{margin-top:6px;padding:8px;font-size:.8rem}
+.mgp .mu{font-size:.8rem}
+.mapw .mh{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:900;background:#000b;color:#fff;padding:10px 16px;border-radius:12px;font-size:.9rem;pointer-events:none;opacity:0;transition:opacity .25s}
+.mapw .mh.on{opacity:1}
+.btns{grid-template-columns:repeat(4,minmax(0,56px))!important;gap:6px!important}
+.btns .sq{border-radius:11px!important;gap:1px!important;padding:2px!important}
+.sq b{font-size:1.15rem!important}
+.sq span{font-size:.56rem!important}
+
+/* ---- xarita ustidagi sana/soat, ixcham panel ---- */
+.tc{font:800 20px/1 system-ui;padding:5px 10px}
+.tc .nb{font-size:.55em;vertical-align:3px;margin-left:5px}
+.trow{gap:8px}
+.trow .days{flex:1;margin:0;min-width:0}
+#pp,#tpp{width:34px;height:34px;font-size:13px}
+.days button{padding:3px 2px!important}
+.card{padding:6px 10px}
+
+.thd{background:none;border:0}.thd span{position:absolute;transform:translate(-50%,-50%);font-size:24px;line-height:1;color:#ffd400;text-shadow:0 0 2px #3a2600,0 0 3px #3a2600,0 0 4px #3a2600,0 0 5px #3a2600;pointer-events:none}
+.snw span{font-size:14px!important;opacity:.9!important}
+
+/* ---- ixcham sarlavha va kichik tugmalar: xarita birinchi o‘rinda ---- */
+header{padding:8px 12px 2px!important;gap:8px!important}
+header img{width:34px!important;height:34px!important;padding:3px!important;border-radius:9px!important}
+h1{font-size:1.02rem!important;line-height:1.15}
+#tsec h2{font-size:1.02rem!important;margin:8px 12px 0!important}
+#tsec>.sub{font-size:.7rem!important;margin:0 12px 2px!important}
+.btns{grid-template-columns:repeat(4,minmax(0,52px))!important;gap:5px!important;padding-top:4px!important}
+.btns .sq{border-radius:10px!important;padding:2px!important;gap:1px!important}
+.sq b{font-size:1.15rem!important}
+.sq span{font-size:.56rem!important}
+.mapw{margin-top:4px!important}
+
+/* ---- qidiruv va xarita ichidagi shkala ---- */
+.btns{position:relative}
+.btns{grid-template-columns:52px minmax(0,560px) 52px 52px!important;justify-content:start!important;align-items:center}
+.srch{align-self:center;min-width:0;margin:0!important}
+.srch input{width:100%;height:44px;box-sizing:border-box;padding:0 16px;font-size:16px;border-radius:24px;border:1px solid #0000;background:#fffffff5;color:#12263a;box-shadow:0 1px 6px #0004;outline:0;-webkit-appearance:none;appearance:none}
+.srch input:focus{box-shadow:0 2px 12px #0006,0 0 0 2px #7cc0ff88}
+.srch input::placeholder{color:#6b7c8f}
+.srl{position:absolute;left:12px;right:12px;max-width:560px;z-index:2000;background:var(--card);color:var(--tx);border-radius:10px;max-height:230px;overflow:auto;box-shadow:0 4px 14px #0005}
+.srl button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #ffffff14;padding:8px 10px;color:inherit;border-radius:0;font:inherit}
+.srl button b{display:block;font-size:.88rem}.srl button small{display:block;color:var(--mu);font-size:.72rem;margin-top:1px}
+.srm{padding:8px 10px;color:var(--mu);font-size:.8rem}
+.leaflet-bottom.leaflet-left{width:100%}
+.mlegend{margin:0 8px 20px 8px!important;max-width:430px;background:rgba(10,22,40,.76);padding:5px 9px 4px;border-radius:10px;color:#fff;box-shadow:0 2px 8px #0004}
+.mlegend .legend{height:9px!important;margin:0}
+.mlegend .lgt{height:12px!important;margin-top:2px!important;color:#dbe7f5;font-size:.62rem}
+.mlegend .lg{color:#dbe7f5;font-size:.64rem;text-align:left;margin-top:0}
+.mlegend #snowbox{margin-top:4px!important}
 </style></head><body>
-<header><img src="logo.png" alt=""><div><h1>METEO MAP UZBEKISTAN</h1><div class="sub">1–5 dekabr harorat prognozi (2 m, ansambl) va GPS</div></div></header>
+<header><img src="logo.png" alt="Logo" title="logo.png"><h1>3 kunlik yog‘ingarchilik kutilmasi</h1></header>
 <div class="btns">
- <button id="loc">📍 LOKATSIYANI ANIQLASH</button>
- <select id="sel"><option value="">Yoki hududni tanlang…</option></select>
+ <button id="loc" class="sq"><b>📍</b><span>Lokatsiya</span></button>
+ <div class="srch" id="srch1"></div>
+ <label class="sq s1" style="display:none!important"><b>🗺</b><span>Hudud</span><select id="sel"><option value="">Hudud tanlang…</option></select></label>
+ <label class="sq s2"><b>📊</b><span>Model</span><select id="mode" aria-label="Model yoki hisoblash usuli"></select></label>
+ <button id="vid" class="sq"><b>🎬</b><span>MP4 video</span></button>
+ <button id="dl" hidden>⬇️ Saqlash</button>
+ <div class="mu" id="vmsg"></div>
 </div>
-<div id="map"></div>
+<div class="mapw">
+ <div id="map"></div><div class="mh">Xaritani ikki barmoq bilan suring</div>
+ <div id="ld"><div class="sp"></div><div id="ldt">Modellar yuklanmoqda…</div><button id="rt" hidden>Qayta urinish</button></div>
+</div>
 <div class="card">
- <div id="time">—</div>
- <input id="sl" type="range" min="0" max="47" value="0">
+ <div class="trow"><div id="time" hidden>—</div><button id="pp" aria-label="Animatsiyani to‘xtatish yoki boshlash">⏸</button><div class="days" id="days"></div></div>
+ <input id="sl" type="range" min="0" max="39" value="0" aria-label="Vaqt">
  <div class="legend" id="leg"></div>
- <div class="lg"><span id="l0"></span><span>Havo harorati, °C</span><span id="l1"></span></div>
+ <div class="lgt" id="lgt"></div>
+ <div class="lg" id="lgtitle">Yog‘in, mm / 3 soat</div>
+ <div id="snowbox" class="sn" style="display:none;margin-top:10px"><div class="legend" id="legS"></div><div class="lgt" id="lgtS"></div><div class="lg" id="lgtitleS">Qor, mm / 3 soat</div></div>
 </div>
 <div class="card" id="info" style="display:none">
  <div class="mu" id="where"></div>
  <div class="big" id="now">—</div>
  <div class="mu" id="rng"></div>
- <canvas id="chart" width="640" height="300"></canvas>
+ <div class="mu" id="tot" style="margin-bottom:8px"></div>
+ <canvas id="chart" class="mg"></canvas>
+ <button class="mgdl" id="mgdl">🖼 Meteogrammani yuklab olish (PNG)</button>
 </div>
-<div class="mu" style="padding:6px 14px 24px">Qiymatlar 2°C oraliqli polosalar asosida, aniqlik taxminan ±1°C. Prognoz: GEPS + GEFS ansambli, 3 soatlik qadam, Toshkent vaqti (UTC+5). © @kuzatuv_meteo</div>
+<div class="mu" id="status" style="padding:6px 14px 0"></div>
+<section class="sec" id="tsec">
+<h2>🌡 3 kunlik harorat kutilmasi</h2>
+<div class="sub">Median · 3 soatlik o‘rtacha · yangilanish 04:00 va 15:00 (Toshkent)</div>
+<div class="btns">
+ <button id="tloc" class="sq"><b>📍</b><span>Lokatsiya</span></button>
+ <div class="srch" id="srch2"></div>
+ <label class="sq s1" style="display:none!important"><b>🗺</b><span>Hudud</span><select id="tsel"><option value="">Hudud tanlang…</option></select></label>
+ <label class="sq s2"><b>🌡</b><span>Usul</span><select id="tmode" aria-label="Harorat hisoblash usuli"><option value="median">Median (barqaror baho)</option></select></label>
+ <button id="tvid" class="sq"><b>🎬</b><span>MP4 video</span></button>
+ <button id="tdl" hidden>⬇️ Saqlash</button>
+ <div class="mu" id="tvmsg"></div>
+</div>
+<div class="mapw">
+ <div id="map2"></div><div class="mh">Xaritani ikki barmoq bilan suring</div>
+ <div id="ld2"><div class="sp"></div><div id="ldt2">Harorat yuklanmoqda…</div><button id="trt" hidden>Qayta urinish</button></div>
+</div>
+<div class="card">
+ <div class="trow"><div class="tt" id="ttime" hidden>—</div><button id="tpp" hidden aria-label="Animatsiyani to‘xtatish yoki boshlash">⏸</button><div class="days" id="tdays"></div></div>
+ <input id="tsl" type="range" min="0" max="23" value="0" aria-label="Vaqt">
+ <div class="legend" id="tleg"></div>
+ <div class="lgt" id="tlgt"></div>
+ <div class="lg" id="tlgtitle">Harorat, °C (3 soatlik o‘rtacha)</div>
+</div>
+<div class="card" id="tinfo" style="display:none">
+ <div class="mu" id="twhere"></div>
+ <div class="big" id="tnow">—</div>
+ <div class="mu" id="trng"></div>
+ <div class="mu" id="ttot" style="margin-bottom:8px"></div>
+ <canvas id="tchart" class="mg"></canvas>
+ <button class="mgdl" id="tmgdl">🖼 Meteogrammani yuklab olish (PNG)</button>
+</div>
+<div class="mu" id="tstatus" style="padding:6px 14px 0"></div>
+</section>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
 <script>
-const BOUNDS=[[36.99679506289477,55.998613833203024],[45.596891962756125,73.00102100883107]];          // kalibrlangan geografik chegaralar (Web Mercator)
-const BAR=[[57, 81, 169], [53, 96, 177], [46, 111, 185], [55, 128, 197], [73, 148, 207], [92, 169, 218], [119, 186, 230], [150, 204, 234], [182, 219, 239], [213, 236, 245], [238, 245, 199], [219, 236, 160], [219, 230, 131], [234, 227, 114], [242, 215, 98], [244, 199, 85], [243, 177, 73], [241, 155, 64], [234, 130, 54], [223, 102, 48]], USED=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
-const NK=48,H=87,W=171,LAT0=37.0,LON0=56.0,STEP=0.1;
-const DATA_B64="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";
+// ================= SOZLAMALAR =================
+// Avval pullik (kalitli) manzil, ishlamasa bepul manzilga o‘tadi
+// [model kodi, nomi, chiziq rangi]. Ishlamaydigan model avtomatik tashlab ketiladi.
+const MODELS=[
+ ['ecmwf_ifs025','ECMWF IFS','#4cc3ff'],
+ ['ecmwf_aifs025_single','ECMWF AIFS','#b48cff'],
+ ['icon_global','DWD ICON','#2ed3a0'],
+ ['gfs_global','NOAA GFS','#ffb54c']];
+// Barcha modellar yangilanib bo‘lgan qulay vaqtlar (UTC): 09:30 va 21:30 = Toshkent 14:30 va 02:30
+// (00z va 12z yugurishlari; eng kech model UKMO/ECMWF ~7–8 soatda tayyor bo‘ladi)
+const UPD_UTC=[180,540]; // UTC daqiqa: Toshkent 08:00, 14:00
+const BOUNDS=[[36.99679506289477,55.998613833203024],[45.596891962756125,73.00102100883107]];
+const LAT0=BOUNDS[0][0],LAT1=BOUNDS[1][0],LON0=BOUNDS[0][1],LON1=BOUNDS[1][1];
+const R=19,C=37,NP=R*C;      // 13×25 = 325 nuqta (~0.72°): sifat va limit o‘rtasida muvozanat
+const NF=24;                  // 40 kadr × 3 soat = 5 kun
+const MISS=65535,OP=0.85,CK='mm_prec_v7';
 const CITIES={"Nukus":[42.46,59.61],"Urganch":[41.55,60.64],"Zarafshon":[41.57,64.20],"Toshkent":[41.30,69.24],"Guliston":[40.49,68.78],"Qo'qon":[40.53,70.94],"Samarqand":[39.65,66.96],"Shahrisabz":[39.06,66.83],"Qarshi":[38.86,65.79],"Termiz":[37.22,67.28]};
-const OPACITY=0.72;
-const $=id=>document.getElementById(id);
-let grid=null,S=null,pt=null,marker=null,cur=0,playing=false,timer=null,busy=false;
-const SIZES=[19899, 20066, 20342, 20500, 19635, 19786, 19922, 19167, 19254, 19403, 19836, 20455, 20689, 21510, 21319, 21289, 21146, 21130, 20770, 20730, 20218, 20707, 21105, 21227, 20543, 20296, 19661, 20200, 18644, 18947, 19105, 19866, 19783, 19818, 20127, 20145, 19927, 20500, 19866, 20175, 20187, 20187, 20159, 20159, 20163, 20163, 20163, 20163];let FR=[];const url=k=>FR[k]||'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-
-// ---- xarita ----
-const map=L.map('map',{zoomControl:true,attributionControl:true}).setView([41.0,64.5],6);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:12,attribution:'Tiles © Esri · © @kuzatuv_meteo'}).addTo(map);
-map.createPane('lbl').classList.add('lbl');
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:12,pane:'lbl'}).addTo(map);
-// ikki qatlam: silliq almashish (crossfade)
-const ovs=[L.imageOverlay(url(0),BOUNDS,{opacity:OPACITY,interactive:false}).addTo(map),
-           L.imageOverlay(url(1),BOUNDS,{opacity:0,interactive:false}).addTo(map)];
-// viloyat chegaralari (videodan ajratilgan, fon qatlamlari bilan bir xil koordinatada)
-L.imageOverlay('borders.png',BOUNDS,{opacity:0.8,interactive:false}).addTo(map);
-// viloyat nomlari (kichik yozuv); minZ - qaysi zoomdan boshlab ko'rinadi
 const PROV=[["Qoraqalpog‘iston R.",43.4,59.6,5],["Xorazm",41.4,60.8,6],["Navoiy",41.5,64.6,6],["Buxoro",40.0,63.8,6],["Qashqadaryo",38.8,66.0,6],["Surxondaryo",37.9,67.6,6],["Samarqand",39.7,66.8,6],["Jizzax",40.2,67.9,6],["Sirdaryo",40.5,68.7,7],["Toshkent v.",41.3,69.9,7],["Namangan",41.0,71.5,7],["Andijon",40.75,72.3,7],["Farg‘ona",40.4,71.6,7]];
+
+// ================= PREMIUM YOG‘IN SHKALASI (mm / 3 soat) =================
+// [qiymat, R, G, B, alfa]
+const STOPS_P=[[0,0,0,0,0],[0.1,140,200,255,235],[0.5,80,155,250,240],[1,35,110,230,245],[2,10,60,175,250],[4,255,220,0,250],[7,255,135,0,252],[10,235,45,35,255],[15,190,0,95,255],[20,105,0,145,255]];
+const STOPS_S=[[0,0,0,0,0],[0.1,74,26,122,235],[0.5,106,35,152,240],[1,138,47,176,245],[2,168,63,191,250],[4,195,82,192,252],[7,217,107,184,255],[10,231,143,192,255],[15,242,181,212,255],[20,251,220,236,255]];
+const STOPS_A=[[0,196,181,255,0],[10,196,181,255,60],[34,160,130,245,130],[60,120,85,225,175],[84,86,45,190,205],[100,60,20,150,225]];
+function mkLUT(st,vmax,k){const n=Math.round(vmax*k)+1,L=new Uint8ClampedArray(n*4);let j=0;
+ for(let i=0;i<n;i++){const v=i/k;while(j<st.length-2&&v>st[j+1][0])j++;const a=st[j],b=st[j+1],t=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0])));
+  for(let c=0;c<4;c++)L[i*4+c]=a[c+1]+(b[c+1]-a[c+1])*t}
+ return{L,k,n}}
+const SC_P=mkLUT(STOPS_P,20,10),SC_S=mkLUT(STOPS_S,20,10),SC_A=mkLUT(STOPS_A,100,10);
+
+// ================= YORDAMCHILAR =================
+const $=id=>document.getElementById(id);
+function sq(b,t){const m=/^(\S+)\s*(.*)$/.exec(t)||[0,t,''];let c=m[2];if(m[1]==='⏳')c=(t.match(/\d+%/)||['…'])[0];b.innerHTML='<b>'+m[1]+'</b><span>'+c+'</span>'}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const p2=n=>String(n).padStart(2,'0');
+const MON=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentyabr','oktyabr','noyabr','dekabr'];
+const DAYS=["yakshanba","dushanba","seshanba","chorshanba","payshanba","juma","shanba"];
+const DS=['Yak','Dush','Sesh','Chor','Pay','Jum','Shan'];
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function u16b64(u){const b=new Uint8Array(u.buffer);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
+function b64u16(s){const bin=atob(s),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new Uint16Array(b.buffer)}
+const tzClock=ms=>{const d=new Date(ms+5*36e5);return p2(d.getUTCDate())+'.'+p2(d.getUTCMonth()+1)+' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
+const fmtMm=v=>!(v>=0.05)?'0':v<10?v.toFixed(1):String(Math.round(v));
+const inten=v=>v<0.1?'yog‘in kutilmaydi':v<0.5?'juda kuchsiz yog‘in':v<2?'kuchsiz yog‘in':v<6?'o‘rtacha yog‘in':v<15?'kuchli yog‘in':'juda kuchli yog‘in';
+
+// ================= YANGILANISH JADVALI =================
+function slots(now){const d=new Date(now),day=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()),a=[];
+ for(let i=-1;i<=1;i++)for(const h of UPD_UTC)a.push(day+i*864e5+h*6e4);return a.sort((x,y)=>x-y)}
+const lastSlot=n=>{const s=slots(n).filter(x=>x<=n);return s[s.length-1]};
+const nextSlot=n=>slots(n).find(x=>x>n);
+
+// ================= MA’LUMOT =================
+let D=null,lastTry=0,loading=false;
+async function ensureData(force){
+ const now=Date.now();lastTry=now;
+ const c=lsGet(CK);let j=null;
+ try{const r=await fetch('data.json?v='+Math.floor(now/6e5),{cache:'no-cache'});if(r.ok)j=await r.json()}catch(e){console.error(e)}
+ if(j&&j.d&&j.R===R&&j.C===C&&j.NF===NF){if(!c||c.saved!==j.saved)lsSet(CK,j);setD(j,now-j.saved>30*36e5);return}
+ if(c&&c.d&&c.R===R&&c.C===C&&c.NF===NF){setD(c,true);return}
+ throw new Error('data.json yuklanmadi')}
+function setD(c,stale){
+ const data=[],rain=[],snow=[],names=[],colors=[],ids=[];
+ c.ids.forEach((id,i)=>{const u=b64u16(c.d[i]);let any=false;for(let j=0;j<u.length;j++)if(u[j]!==MISS){any=true;break}
+  if(!any)return;const m=MODELS.find(x=>x[0]===id);data.push(u);if(c.r&&c.s){rain.push(b64u16(c.r[i]));snow.push(b64u16(c.s[i]))}ids.push(id);names.push(m?m[1]:id);colors.push(m?m[2]:'#fff')});
+ if(!data.length)throw new Error('Ma’lumot bo‘sh');
+ D={t0:c.t0,data,rain,snow,names,colors,ids,NF,slot:c.slot,saved:c.saved,stale}}
+const base0=()=>{const m=/^(\d+)-(\d+)-(\d+)/.exec(D.t0);return Date.UTC(+m[1],+m[2]-1,+m[3])};
+const fr=k=>new Date(base0()+k*3*36e5);
+function label(k){const a=fr(k),b=fr(k+1);return a.getUTCDate()+'-'+MON[a.getUTCMonth()]+', '+DAYS[a.getUTCDay()]+', '+p2(a.getUTCHours())+':00–'+p2(b.getUTCHours())+':00'}
+function shortLabel(k){const a=fr(k),b=fr(k+1);return a.getUTCDate()+'.'+p2(a.getUTCMonth()+1)+'  '+p2(a.getUTCHours())+'–'+p2(b.getUTCHours())}
+const nowK=()=>Math.max(0,Math.min(NF-1,Math.floor((Date.now()+5*36e5-base0())/(3*36e5))));
+
+// ================= MAYDON HISOBLARI =================
+let MODE='median',FC={};
+function fieldAt(k,mode){
+ const f=new Float32Array(NP),M=D.data.length,mm=/^M(\d+)$/.exec(mode);
+ if(mm){const a=D.data[+mm[1]];for(let p=0;p<NP;p++){const v=a[p*NF+k];f[p]=v===MISS?0:v/100}return f}
+ const t=[];
+ for(let p=0;p<NP;p++){
+  let n=0,s=0,mx=0,ag=0;t.length=0;
+  for(let m=0;m<M;m++){const v=D.data[m][p*NF+k];if(v===MISS)continue;const x=v/100;t.push(x);n++;s+=x;if(x>mx)mx=x;if(x>=0.1)ag++}
+  if(!n){f[p]=0;continue}
+  if(mode==='mean')f[p]=s/n;else if(mode==='max')f[p]=mx;else if(mode==='agree')f[p]=ag/n*100;
+  else{t.sort((a,b)=>a-b);f[p]=n%2?t[(n-1)/2]:(t[n/2-1]+t[n/2])/2}}
+ return f}
+
+// ---- tasvir (Mercator bo‘yicha bir tekis qatorlar, bikubik interpolyatsiya) ----
+const WC=1080,merc=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360));
+const YMIN=merc(LAT0),YMAX=merc(LAT1),HC=Math.round(WC*(YMAX-YMIN)/((LON1-LON0)*Math.PI/180));
+const cv=document.createElement('canvas');cv.width=WC;cv.height=HC;
+const cx=cv.getContext('2d'),IMG=cx.createImageData(WC,HC);
+const crw=t=>{const t2=t*t,t3=t2*t;return[-0.5*t3+t2-0.5*t,1.5*t3-2.5*t2+1,-1.5*t3+2*t2+0.5*t,0.5*t3-0.5*t2]};
+const ci=new Int16Array(WC*4),cw=new Float32Array(WC*4),ri=new Int16Array(HC*4),rw=new Float32Array(HC*4);
+(function(){
+ for(let px=0;px<WC;px++){const g=(px+.5)/WC*(C-1),i=Math.floor(g),w=crw(g-i);
+  for(let a=0;a<4;a++){ci[px*4+a]=Math.max(0,Math.min(C-1,i-1+a));cw[px*4+a]=w[a]}}
+ for(let py=0;py<HC;py++){const y=YMAX-(py+.5)/HC*(YMAX-YMIN),lat=(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI,
+   g=(lat-LAT0)/(LAT1-LAT0)*(R-1),i=Math.floor(g),w=crw(g-i);
+  for(let a=0;a<4;a++){ri[py*4+a]=Math.max(0,Math.min(R-1,i-1+a));rw[py*4+a]=w[a]}}
+})();
+// ---- silliq (bikubik, haddan oshmaydigan) interpolyatsiya: to‘r tugunlaridagi qiymatlar o‘zgarmaydi ----
+const LVL=[0.5,1,2,4,7,10,15,20];
+const cls=v=>{let i=0;while(i<8&&v>=LVL[i])i++;return i};
+const fpR=new Float32Array(WC*HC),fpS=new Float32Array(WC*HC),fpN=new Float32Array(WC*HC),HB=new Float32Array(R*WC);
+function smooth(f,out){
+ // 1) har bir tugun qatori bo‘ylab (uzunlik) 2) qatorlar bo‘ylab (kenglik); so‘ng katak ichidagi min/max bilan cheklanadi
+ for(let r=0;r<R;r++)for(let px=0;px<WC;px++){const q=px*4;HB[r*WC+px]=f[r*C+ci[q]]*cw[q]+f[r*C+ci[q+1]]*cw[q+1]+f[r*C+ci[q+2]]*cw[q+2]+f[r*C+ci[q+3]]*cw[q+3]}
+ for(let py=0;py<HC;py++){
+  const q=py*4,a0=ri[q]*WC,a1=ri[q+1]*WC,a2=ri[q+2]*WC,a3=ri[q+3]*WC,w0=rw[q],w1=rw[q+1],w2=rw[q+2],w3=rw[q+3],r1=ri[q+1]*C,r2=ri[q+2]*C;
+  for(let px=0;px<WC;px++){
+   let v=HB[a0+px]*w0+HB[a1+px]*w1+HB[a2+px]*w2+HB[a3+px]*w3;
+   const c1=ci[px*4+1],c2=ci[px*4+2],p=f[r1+c1],q2=f[r1+c2],s=f[r2+c1],t=f[r2+c2];
+   const lo=Math.min(p,q2,s,t),hi=Math.max(p,q2,s,t);
+   out[py*WC+px]=v<lo?lo:v>hi?hi:v}}}
+function pickLabels(cand,maxN,minD){const out=[];for(const p of cand){if(out.length>=maxN)break;let ok=true;for(const q of out){const dx=p[0]-q[0],dy=p[1]-q[1];if(dx*dx+dy*dy<minD*minD){ok=false;break}}if(ok)out.push(p)}return out}
+function contours(F,levels){
+ const S=3,nx=Math.floor((WC-1)/S),ny=Math.floor((HC-1)/S);
+ cx.save();cx.lineCap='round';cx.lineJoin='round';
+ for(const lev of levels){
+  cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=1.6;
+  cx.beginPath();const cand=[];
+  for(let j=0;j<ny;j++){const y0=j*S;
+   for(let i=0;i<nx;i++){const x0=i*S,a=F[y0*WC+x0],b=F[y0*WC+x0+S],c=F[(y0+S)*WC+x0+S],d=F[(y0+S)*WC+x0];
+    const A=a>=lev,B=b>=lev,Cc=c>=lev,Dd=d>=lev;if(A===B&&B===Cc&&Cc===Dd)continue;
+    const P=[];
+    if(A!==B){const t=(lev-a)/(b-a);P.push([x0+t*S,y0])}
+    if(B!==Cc){const t=(lev-b)/(c-b);P.push([x0+S,y0+t*S])}
+    if(Cc!==Dd){const t=(lev-d)/(c-d);P.push([x0+t*S,y0+S])}
+    if(A!==Dd){const t=(lev-a)/(d-a);P.push([x0,y0+t*S])}
+    if(P.length===2){cx.moveTo(P[0][0],P[0][1]);cx.lineTo(P[1][0],P[1][1])}
+    else if(P.length===4){cx.moveTo(P[0][0],P[0][1]);cx.lineTo(P[3][0],P[3][1]);cx.moveTo(P[1][0],P[1][1]);cx.lineTo(P[2][0],P[2][1])}
+    if(P.length>=2&&P[0][0]>80&&P[0][0]<WC-80&&P[0][1]>50&&P[0][1]<HC-40)cand.push(P[0])}}
+  cx.stroke();
+  cx.font='800 19px system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';
+  for(const p of pickLabels(cand,3,260)){const t=String(lev);
+   cx.lineWidth=5;cx.strokeStyle='rgba(18,30,52,.9)';cx.strokeText(t,p[0],p[1]);cx.fillStyle='#fff';cx.fillText(t,p[0],p[1])}}
+ cx.restore()}
+function paint(f,rn,sn,agree){
+ smooth(f,fpR);const hs=!!rn;if(hs){smooth(sn,fpS);smooth(rn,fpN)}
+ const d=IMG.data,n=WC*HC;let any=false;
+ for(let i=0,o=0;i<n;i++,o+=4){
+  const v=fpR[i];
+  if(agree){const ix=Math.min(SC_A.n-1,Math.round(v*SC_A.k))*4;d[o]=SC_A.L[ix];d[o+1]=SC_A.L[ix+1];d[o+2]=SC_A.L[ix+2];d[o+3]=SC_A.L[ix+3];continue}
+  let c=null;
+  if(v>=0.1)c=STOPS_P[cls(v)+1];
+  if(hs){const s=fpS[i];if(s>=0.1&&s>fpN[i]){c=STOPS_S[cls(s)+1];any=true}}
+  if(c){d[o]=c[1];d[o+1]=c[2];d[o+2]=c[3];d[o+3]=c[4]}else d[o+3]=0}
+ cx.putImageData(IMG,0,0);
+ contours(fpR,agree?[25,50,75]:LVL);
+ return any}
+const hasSnow=()=>!!(D&&D.snow&&D.snow.length&&D.rain&&D.rain.length);
+const FSN={},SNA={};
+const bil=(f,gr,gc)=>{const r0=Math.min(R-2,Math.floor(gr)),c0=Math.min(C-2,Math.floor(gc)),ty=gr-r0,tx=gc-c0;return f[r0*C+c0]*(1-ty)*(1-tx)+f[r0*C+c0+1]*(1-ty)*tx+f[(r0+1)*C+c0]*ty*(1-tx)+f[(r0+1)*C+c0+1]*ty*tx};
+// s — to‘r qadami (katak birligida); kichik s = zichroq. bnd berilsa faqat ko‘rinadigan hudud
+function snowPtsZ(rn,sn,s,bnd){const a=[];if(!rn||!sn)return a;const dLa=(LAT1-LAT0)/(R-1),dLo=(LON1-LON0)/(C-1);
+ for(let gr=0;gr<=R-1+1e-6&&a.length<700;gr+=s)for(let gc=0;gc<=C-1+1e-6;gc+=s){
+  const la=LAT0+gr*dLa,lo=LON0+gc*dLo;if(bnd&&!bnd.contains([la,lo]))continue;
+  const sv=bil(sn,gr,gc);if(sv>=0.1&&sv>bil(rn,gr,gc))a.push([la,lo]);if(a.length>=700)break}
+ return a}
+function snowRain(k){
+ const rn=new Float32Array(NP),sn=new Float32Array(NP),mm=/^M(\d+)$/.exec(MODE),ids=mm?[+mm[1]]:D.snow.map((_,i)=>i);
+ for(let p=0;p<NP;p++){let a=0,b=0,n=0;for(const m of ids){const x=D.snow[m][p*NF+k],y=D.rain[m][p*NF+k];if(x===MISS||y===MISS)continue;a+=x/100;b+=y/100;n++}if(n){sn[p]=a/n;rn[p]=b/n}}
+ return[rn,sn]}
+function getFrame(k){
+ if(FC[k])return FC[k];
+ const ag=MODE==='agree',f=fieldAt(k,MODE);let rn=null,sn=null;
+ if(!ag&&hasSnow())[rn,sn]=snowRain(k);
+ FSN[k]=paint(f,rn,sn,ag);SNA[k]=(ag||!rn)?null:[rn,sn];
+ return FC[k]=cv.toDataURL('image/png')}
+let preTok=0;
+function prerender(){const tok=++preTok;let n=0;(function step(){if(tok!==preTok||!D||n>=NF)return;getFrame((cur+n)%NF);n++;setTimeout(step,20)})()}
+
+// ================= XARITA =================
+const map=L.map('map',{zoomControl:false,attributionControl:true,dragging:!L.Browser.mobile,zoomSnap:.25}).setView([41.0,64.5],6);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Data © Open-Meteo · © @kuzatuv_meteo'}).addTo(map);
+map.createPane('lbl').classList.add('lbl');
+const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const ovs=[L.imageOverlay(BLANK,BOUNDS,{opacity:0,interactive:false}).addTo(map),L.imageOverlay(BLANK,BOUNDS,{opacity:0,interactive:false}).addTo(map)];
+const bo=L.imageOverlay('border.png',BOUNDS,{opacity:1,interactive:false}).addTo(map);bo.on('error',()=>bo.remove());
 const pms=PROV.map(p=>({m:L.marker([p[1],p[2]],{pane:'lbl',interactive:false,keyboard:false,icon:L.divIcon({className:'pn',html:'<span>'+p[0]+'</span>',iconSize:[0,0]})}).addTo(map),z:p[3]}));
 function pnUpdate(){const z=map.getZoom();pms.forEach(o=>{const e=o.m.getElement();if(e)e.style.display=z>=o.z?'':'none'})}
 map.on('zoomend',pnUpdate);pnUpdate();
 const tcC=L.control({position:'topright'});tcC.onAdd=()=>{const d=L.DomUtil.create('div','tc');d.id='tc';d.textContent='—';return d};tcC.addTo(map);
-const lgC=L.control({position:'bottomleft'});lgC.onAdd=()=>{const d=L.DomUtil.create('div','mlg');
- const lo=Math.min(...USED),hi=Math.max(...USED);let s='<div>Harorat, °C</div><div class="s">',t='<div class="t">';
- for(let i=lo;i<=hi;i++){s+='<i style="background:rgb('+BAR[i].join(',')+')"></i>';t+='<span>'+(i%2===0?(-20+2*i):'')+'</span>'}
- d.innerHTML=s+'</div>'+t+'</div>';return d};lgC.addTo(map);
-let front=0;
-async function show(k){
-  if(busy)return;busy=true;
-  const nxt=1-front,o=ovs[nxt];
-  o.setUrl(url(k));
-  try{await o.getElement().decode()}catch(e){}
-  o.setOpacity(OPACITY);ovs[front].setOpacity(0);front=nxt;cur=k;
-  $('sl').value=k;busy=false;refresh();
-}
-// ---- vaqt ----
-const DAYS=["yakshanba","dushanba","seshanba","chorshanba","payshanba","juma","shanba"];
-function label(k){const h=2+3*k,d=1+Math.floor(h/24),hh=h%24;return d+"-dekabr, "+DAYS[(1+d)%7]+", "+String(hh).padStart(2,'0')+":00"}
-// ---- ma'lumot ----
-async function load(){
-  const bin=Uint8Array.from(atob(DATA_B64),c=>c.charCodeAt(0));
-  const r=new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip')));
-  grid=new Int8Array(await r.arrayBuffer());
-}
-function series(la,lo){
-  const i0=Math.round((la-LAT0)/STEP),j0=Math.round((lo-LON0)/STEP);
-  for(let r=0;r<=3;r++){let best=null,bd=1e9;
-    for(let i=i0-r;i<=i0+r;i++)for(let j=j0-r;j<=j0+r;j++){
-      if(i<0||j<0||i>=H||j>=W||grid[i*W+j]===127)continue;
-      const d=(i-i0)**2+(j-j0)**2;if(d<bd){bd=d;best=[i,j]}}
-    if(best){const s=[];for(let k=0;k<NK;k++)s.push(grid[k*H*W+best[0]*W+best[1]]);return s}}
-  return null;
-}
-const smooth=s=>s.map((_,k)=>{const a=s.slice(Math.max(0,k-1),k+2);return a.reduce((x,y)=>x+y,0)/a.length});
-const fmt=t=>(t>0?'+':'')+Math.round(t)+'°C';
-function setPoint(la,lo,name,zoom){
-  pt=[la,lo];S=series(la,lo);
-  if(marker)marker.remove();
-  marker=L.marker([la,lo]).addTo(map);
-  if(zoom)map.setView([la,lo],Math.max(map.getZoom(),8));
-  marker.bindPopup('').openPopup();
-  $('info').style.display='block';
-  $('where').textContent='📍 '+(name||'Tanlangan nuqta')+' · '+la.toFixed(4)+', '+lo.toFixed(4);
-  refresh();
-}
-function refresh(){
-  $('time').textContent=label(cur)+' (UTC+5)';const tc=$('tc');if(tc)tc.textContent=label(cur);
-  if(!pt)return;
-  let html='<b>📍 '+($('where').textContent.split(' · ')[0].replace('📍 ',''))+'</b><br>Koordinata: '+pt[0].toFixed(5)+', '+pt[1].toFixed(5)+'<br>';
-  if(!S){html+='Bu nuqta prognoz hududidan (O\'zbekiston) tashqarida.';$('now').textContent='—';$('rng').textContent='';}
-  else{const sm=smooth(S),mn=Math.min(...S)-1,mx=Math.max(...S)+1;
-    html+='🌡 '+label(cur).split(', ').slice(0,1)[0]+' '+label(cur).split(', ')[2]+': <b>≈ '+fmt(sm[cur])+'</b>';
-    $('now').textContent='≈ '+fmt(sm[cur]);$('rng').textContent='1–5 dekabr oralig‘ida taxminan '+mn+'…'+mx+'°C';}
-  if(marker&&marker.getPopup())marker.getPopup().setContent(html);
-  draw();
-}
-function draw(){
-  const c=$('chart'),x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);
-  if(!S)return;
-  const sm=smooth(S),lo=Math.floor(Math.min(...sm)-2),hi=Math.ceil(Math.max(...sm)+2),L0=38,B=26,T=10;
-  const X=i=>L0+(w-L0-10)*i/(NK-1),Y=t=>T+(h-T-B)*(1-(t-lo)/(hi-lo));
-  x.font='15px system-ui';x.lineWidth=1;
-  for(let t=Math.ceil(lo/2)*2;t<=hi;t+=2){x.strokeStyle='#ffffff22';x.beginPath();x.moveTo(L0,Y(t));x.lineTo(w-10,Y(t));x.stroke();x.fillStyle='#9db3ca';x.fillText(t,4,Y(t)+5)}
-  if(lo<0&&hi>0){x.strokeStyle='#5aa8ff';x.lineWidth=1.5;x.beginPath();x.moveTo(L0,Y(0));x.lineTo(w-10,Y(0));x.stroke()}
-  x.fillStyle='#9db3ca';for(let d=0;d<5;d++){x.fillText((d+1)+'.12',Math.max(L0,X(d*8-0.67)),h-6)}
-  x.strokeStyle='#7cc0ff';x.lineWidth=3;x.beginPath();sm.forEach((t,i)=>i?x.lineTo(X(i),Y(t)):x.moveTo(X(i),Y(t)));x.stroke();
-  x.strokeStyle='#ff5a5a';x.lineWidth=1.5;x.beginPath();x.moveTo(X(cur),T);x.lineTo(X(cur),h-B);x.stroke();
-  x.fillStyle='#7cc0ff';x.beginPath();x.arc(X(cur),Y(sm[cur]),6,0,7);x.fill();
-}
+const MSH=['yan','fev','mar','apr','may','iyn','iyl','avg','sen','okt','noy','dek'];
+const dcC=L.control({position:'topleft'});dcC.onAdd=()=>{const d=L.DomUtil.create('div','tc');d.id='dc';d.textContent='—';return d};dcC.addTo(map);L.control.zoom({position:'bottomright'}).addTo(map);
+const lgC=L.control({position:'bottomleft'});lgC.onAdd=()=>{const d=L.DomUtil.create('div','mlg');d.id='mlg';return d};lgC.addTo(map);
+// qor ikonchalari: shkala ranglarini yopmaydi (kichik, shaffof, bosilmaydi, yozuvlar ostida)
+map.createPane('snw').style.zIndex=440;
+const snL=L.layerGroup().addTo(map);
+function snowIcons(k){snL.clearLayers();const q=SNA[k];if(!q)return;
+ const z=map.getZoom(),dLo=(LON1-LON0)/(C-1),s=Math.max(.12,Math.min(2,56*360/(256*Math.pow(2,z))/dLo));
+ for(const p of snowPtsZ(q[0],q[1],s,map.getBounds().pad(.15)))L.marker(p,{pane:'snw',interactive:false,keyboard:false,icon:L.divIcon({className:'snw',html:'<span>❄</span>',iconSize:[0,0]})}).addTo(snL)}
+map.on('zoomend moveend',()=>{try{if(D){snowIcons(cur);thunderIcons(cur)}}catch(e){}});
+// ---- momaqaldiroq (Open-Meteo: weather_code ≥95 yoki CAPE) ----
+map.createPane('thd').style.zIndex=445;
+const thL=L.layerGroup().addTo(map);let TH=null;
+function thunderIcons(k){thL.clearLayers();if(!TH||!TH[k])return;for(const p of TH[k])L.marker(p,{pane:'thd',interactive:false,keyboard:false,icon:L.divIcon({className:'thd',html:'<span>⚡</span>',iconSize:[0,0]})}).addTo(thL)}
+async function loadThunder(){
+ if(!D)return;const m=/^(\d+)-(\d+)-(\d+)/.exec(D.t0);if(!m)return;
+ const key='thd2|'+D.t0+'|'+NF+'|'+Math.floor(Date.now()/(3*36e5));
+ try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c){TH=c;thunderIcons(cur);return}}catch(e){}
+ const TR=10,TC=19,pts=[];for(let i=0;i<TR;i++)for(let j=0;j<TC;j++)pts.push([+(LAT0+i*(LAT1-LAT0)/(TR-1)).toFixed(2),+(LON0+j*(LON1-LON0)/(TC-1)).toFixed(2)]);
+ const d0=Date.UTC(+m[1],+m[2]-1,+m[3]),iso=t=>new Date(t).toISOString().slice(0,10),sd=iso(d0),ed=iso(d0+(Math.ceil(NF*3/24)-1)*864e5),out=Array.from({length:NF},()=>[]);
+ try{
+  for(let o=0;o<pts.length;o+=95){const ch=pts.slice(o,o+95);
+   const u='https://api.open-meteo.com/v1/forecast?latitude='+ch.map(p=>p[0]).join(',')+'&longitude='+ch.map(p=>p[1]).join(',')+'&hourly=weather_code,cape&timezone=Asia%2FTashkent&start_date='+sd+'&end_date='+ed;
+   const r=await fetch(u);if(!r.ok)throw new Error('thunder '+r.status);let j=await r.json();if(!Array.isArray(j))j=[j];
+   j.forEach((x,i)=>{const h=x.hourly;if(!h)return;const wc=h.weather_code||[],cp=h.cape||[];
+    for(let k=0;k<NF;k++){let th=false;for(let q=0;q<3;q++){const ix=k*3+q,w=wc[ix],c=cp[ix];if(w>=95||(c>=1000&&w>=51)){th=true;break}}if(th)out[k].push(ch[i])}})}
+  TH=out;try{localStorage.setItem(key,JSON.stringify(out))}catch(e){}
+  thunderIcons(cur)
+ }catch(e){console.warn('momaqaldiroq ma’lumoti olinmadi',e)}}
+
 // ---- legenda ----
-(function(){const lo=Math.min(...USED),hi=Math.max(...USED);const L=$('leg');
-  for(let i=lo;i<=hi;i++){const e=document.createElement('i');e.style.background='rgb('+BAR[i].join(',')+')';L.appendChild(e)}
-  $('l0').textContent=(-20+2*lo)+'°';$('l1').textContent=(-18+2*hi)+'°'})();
-// ---- boshqaruv ----
+function grad(st){return 'linear-gradient(90deg,'+st.map(s=>'rgba('+s[1]+','+s[2]+','+s[3]+','+(Math.max(s[4],175)/255).toFixed(2)+')').join(',')+')'}
+function ticks(el,pairs){el.innerHTML=pairs.map(([pos,t])=>'<span style="left:'+pos+'%;transform:translateX('+(pos<=0?0:pos>=100?-100:-50)+'%)">'+t+'</span>').join('')}
+const TK=[0,1,2,3,4,5,6,7,8].map((i,j)=>[i*100/9,['0.1','0.5','1','2','4','7','10','15','20+'][j]]);
+function segGrad(cl){const n=cl.length;return 'linear-gradient(90deg,'+cl.map((s,i)=>'rgba('+s[1]+','+s[2]+','+s[3]+','+(Math.max(s[4],175)/255).toFixed(2)+') '+(i/n*100).toFixed(2)+'% '+((i+1)/n*100).toFixed(2)+'%').join(',')+')'}
+function legSpecs(){
+ if(MODE==='agree')return[{t:'Yog‘in kutayotgan modellar ulushi, %',st:STOPS_A.slice(0,6),tk:[[0,'0'],[25,'25'],[50,'50'],[75,'75'],[100,'100%']]}];
+ const a=[{t:'Yog‘in, mm / 3 soat',cls:STOPS_P.slice(1),tk:TK}];
+ if(hasSnow())a.push({t:'Qor, mm / 3 soat',cls:STOPS_S.slice(1),tk:TK,snow:true});
+ return a}
+const specBg=s=>s.cls?segGrad(s.cls):grad(s.st);
+function updateLegend(){
+ const sp=legSpecs(),a=sp[0],s=sp[1];
+ $('leg').style.background=specBg(a);ticks($('lgt'),a.tk);$('lgtitle').textContent=a.t;
+ $('snowbox').style.display=s?'':'none';
+ if(s){$('legS').style.background=specBg(s);ticks($('lgtS'),s.tk);$('lgtitleS').textContent=s.t}
+ const m=$('mlg');
+ m.innerHTML=sp.map(x=>'<div class="mb'+(x.snow?' sn':'')+'"><div>'+x.t+'</div><div class="s" style="background:'+specBg(x)+'"></div><div class="t"></div></div>').join('');
+ m.querySelectorAll('.t').forEach((el,i)=>ticks(el,sp[i].cls?[0,2,3,4,6,8].map(j=>sp[i].tk[j]):sp[i].tk));
+ snowLegendFor(cur)}
+function snowLegendFor(k){const on=!!FSN[k];document.querySelectorAll('.sn').forEach(e=>e.style.opacity=on?'1':'.4')}
+
+// ================= KADRLAR =================
+let cur=0,front=0,busy=false,want=null,playing=false,timer=null,resume=null;
+async function show(k){
+ if(!D)return;
+ if(busy){want=k;return}
+ busy=true;
+ try{
+  const nxt=1-front,o=ovs[nxt];o.setUrl(getFrame(k));
+  try{await o.getElement().decode()}catch(e){}
+  o.setOpacity(OP);ovs[front].setOpacity(0);front=nxt;cur=k;$('sl').value=k;snowLegendFor(k);snowIcons(k);thunderIcons(k);
+ }finally{busy=false}
+ refresh();
+ if(want!==null&&want!==cur){const w=want;want=null;return show(w)}want=null}
+function stop(){playing=false;clearInterval(timer);$('pp').textContent='▶'}
+function start(){clearInterval(timer);playing=true;$('pp').textContent='⏸';timer=setInterval(()=>show((cur+1)%NF),900)}
+
+// ================= NUQTA =================
+let pt=null,marker=null,PT=null,PTN='';
+function sample(la,lo){
+ if(la<LAT0||la>LAT1||lo<LON0||lo>LON1)return null;
+ const gy=(la-LAT0)/(LAT1-LAT0)*(R-1),gx=(lo-LON0)/(LON1-LON0)*(C-1);
+ const r0=Math.min(R-2,Math.floor(gy)),c0=Math.min(C-2,Math.floor(gx)),ty=gy-r0,tx=gx-c0;
+ const ps=[[r0,c0,(1-ty)*(1-tx)],[r0,c0+1,(1-ty)*tx],[r0+1,c0,ty*(1-tx)],[r0+1,c0+1,ty*tx]];
+ return D.data.map(a=>{const s=new Float32Array(NF);
+  for(let k=0;k<NF;k++){let v=0,miss=false;for(const q of ps){const x=a[(q[0]*C+q[1])*NF+k];if(x===MISS){miss=true;break}v+=q[2]*x/100}s[k]=miss?NaN:v}
+  return s})}
+function stats(per){
+ const M=per.length,r={mean:new Float32Array(NF),med:new Float32Array(NF),max:new Float32Array(NF),agree:new Float32Array(NF),n:new Float32Array(NF)};
+ for(let k=0;k<NF;k++){const v=[];for(let m=0;m<M;m++){const x=per[m][k];if(!isNaN(x))v.push(x)}
+  const n=v.length;r.n[k]=n;if(!n)continue;v.sort((a,b)=>a-b);let s=0,ag=0;for(const x of v){s+=x;if(x>=0.1)ag++}
+  r.mean[k]=s/n;r.med[k]=n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2;r.max[k]=v[n-1];r.agree[k]=ag/n*100}
+ r.tot=per.map(s=>{let t=0;for(const x of s)if(!isNaN(x))t+=x;return t});
+ r.sum=0;for(const x of r.mean)r.sum+=x;
+ return r}
+function calcPT(){
+ if(!pt||!D){PT=null;return}
+ const per=sample(pt[0],pt[1]);PT=per?{per,st:stats(per)}:{out:true}}
+function barsFor(){
+ const m=/^M(\d+)$/.exec(MODE);if(m)return PT.per[+m[1]];
+ return MODE==='median'?PT.st.med:MODE==='max'?PT.st.max:PT.st.mean}
+let GEO='',geoTok=0;const geoC={};
+function updWhere(){if(!pt)return;$('where').textContent='📍 '+PTN+' · '+pt[0].toFixed(4)+', '+pt[1].toFixed(4)+(GEO?' · '+GEO.replace(/\n/g,' · '):'')}
+async function geo(la,lo){
+ const tok=++geoTok,key=la.toFixed(4)+','+lo.toFixed(4);
+ if(geoC[key]){GEO=geoC[key];updWhere();refresh();return}
+ GEO='⏳ mahalla aniqlanmoqda…';updWhere();
+ await sleep(500);if(tok!==geoTok)return;
+ let txt='';
+ try{
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
+  const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&addressdetails=1&accept-language=uz-Latn,uz,en&lat='+la+'&lon='+lo,{signal:ac.signal});clearTimeout(tm);
+  const j=await r.json(),a=j.address||{};
+  const mah=a.neighbourhood||a.quarter||a.suburb||a.residential||a.hamlet||'';
+  const place=a.city||a.town||a.village||a.municipality||'';
+  const dist=a.city_district||a.county||a.district||'';
+  const reg=a.state||a.region||'';
+  const rest=[mah?'':place,mah?place:'',dist,reg].filter((x,i,ar)=>x&&ar.indexOf(x)===i&&x!==mah).join(', ');
+  txt=mah?('Mahalla: '+mah+(rest?'\n'+rest:'')):((place&&!mah?'Aholi punkti: '+place:'Mahalla nomi OpenStreetMap’da topilmadi')+(rest&&rest!==place?'\n'+[dist,reg].filter(Boolean).join(', '):''))
+ }catch(e){console.error(e);txt='Mahalla nomini aniqlab bo‘lmadi'}
+ if(tok!==geoTok)return;
+ GEO=txt;geoC[key]=txt;updWhere();refresh()}
+function setPoint(la,lo,name,zoom){
+ pt=[la,lo];PTN=name||'Tanlangan nuqta';GEO='';
+ if(marker)marker.remove();marker=L.marker([la,lo]).addTo(map);
+ if(zoom)map.setView([la,lo],typeof zoom==='number'?zoom:Math.max(map.getZoom(),8));
+ marker.bindPopup($('info'),{maxWidth:340,minWidth:300,className:'mgp',autoPanPadding:[10,60]}).openPopup();marker.on('popupopen',()=>setTimeout(()=>refresh(),0));
+ $('info').style.display='block';
+ updWhere();
+ calcPT();refresh();geo(la,lo)}
+
+// ================= KO‘RINISH =================
+function refresh(){
+ if(!D)return;
+ const nk=nowK();
+ $('time').innerHTML=label(cur).split(', ').pop()+'<small> UTC+5</small>'+(cur===nk?'<span class="nb">hozir</span>':'');
+ const tc=$('tc');if(tc)tc.innerHTML=p2(fr(cur).getUTCHours())+':00'+(cur===nk?'<span class="nb">hozir</span>':'');const dc=$('dc');if(dc){const a=fr(cur);dc.textContent=a.getUTCDate()+' '+MSH[a.getUTCMonth()]}
+ const day=Math.floor(cur/8);document.querySelectorAll('#days button').forEach((b,i)=>b.classList.toggle('on',i===day));
+ if(!pt)return;
+ let html='<b>📍 '+PTN+'</b>'+(GEO?'<br>🏘 '+GEO.replace(/\n/g,'<br>'):'')+'<br>Koordinata: '+pt[0].toFixed(4)+', '+pt[1].toFixed(4)+'<br>';
+ if(!PT||PT.out){html+='Bu nuqta prognoz hududidan tashqarida.';$('now').textContent='—';$('rng').textContent='';$('tot').textContent='';
+  $('tot').textContent='Bu nuqta prognoz hududidan tashqarida.';draw(null);return}
+ const bars=barsFor(),v=bars[cur],st=PT.st,tm=window.mgTempAt?window.mgTempAt(pt[0],pt[1]):null,tv=mgVal(tm,base0()+cur*MG3H),tr=mgRng(tm);
+ $('now').innerHTML=fmtMm(v)+' <small>mm / 3 soat</small>';
+ const sfA=mgSnowFrac(pt[0],pt[1],(/^M(\d+)$/.exec(MODE)||[])[1]!=null?+/^M(\d+)$/.exec(MODE)[1]:null),ty=v>=.1&&sfA?mgTypeOf(sfA[cur]):'',tyS=ty?' · '+mgTypeIc(ty)+' '+ty:'';
+ $('rng').textContent=inten(v)+tyS+(isNaN(tv)?'':' · 🌡 '+mgDeg(tv));
+ $('tot').textContent='3 kunlik jami ≈ '+fmtMm(st.sum)+' mm'+(tr?' · harorat '+mgDeg(tr[0])+' … '+mgDeg(tr[1]):'');
+ html+='💧 '+shortLabel(cur)+': <b>≈ '+fmtMm(v)+' mm</b><br>'+inten(v)+tyS+(isNaN(tv)?'':'<br>🌡 '+mgDeg(tv));
+ draw(tm)}
+function draw(tm){
+ const c=$('chart');
+ if(!PT||PT.out||!D){c._a=null;c.width=c.width;return}
+ const mi=/^M(\d+)$/.exec(MODE);drawMeteo(c,tm,{ms0:base0(),v:barsFor(),sf:mgSnowFrac(pt[0],pt[1],mi?+mi[1]:null)},base0()+cur*MG3H)}
+
+// ================= METEOGRAMMA (harorat + yog‘in, tanlangan nuqta uchun; ikkala xaritada ham) =================
+const MG3H=3*36e5,mgDeg=v=>(Math.round(v*10)/10).toFixed(1)+'°';
+const mgVal=(s,ms)=>{if(!s)return NaN;const j=Math.round((ms-s.ms0)/MG3H);return j>=0&&j<s.v.length?s.v[j]:NaN};
+const mgRng=s=>{if(!s)return null;let a=1e9,b=-1e9;for(const x of s.v)if(!isNaN(x)){if(x<a)a=x;if(x>b)b=x}return a>b?null:[a,b]};
+// yog‘in turi: nuqtadagi qor ulushi (0..1) har 3 soat uchun; modellar o‘rtachasi, bilinear
+function mgSnowFrac(la,lo,modelIdx){
+ if(!D||!D.snow||!D.snow.length||!D.rain||!D.rain.length)return null;
+ if(la<LAT0||la>LAT1||lo<LON0||lo>LON1)return null;
+ const gy=(la-LAT0)/(LAT1-LAT0)*(R-1),gx=(lo-LON0)/(LON1-LON0)*(C-1),r0=Math.min(R-2,Math.floor(gy)),c0=Math.min(C-2,Math.floor(gx)),ty=gy-r0,tx=gx-c0;
+ const ps=[[r0,c0,(1-ty)*(1-tx)],[r0,c0+1,(1-ty)*tx],[r0+1,c0,ty*(1-tx)],[r0+1,c0+1,ty*tx]],ids=modelIdx==null?D.snow.map((_,i)=>i):[modelIdx],f=new Float32Array(NF);
+ for(let k=0;k<NF;k++){let a=0,b=0,n=0;
+  for(const m of ids){let sv=0,rv=0,miss=false;for(const q of ps){const i=(q[0]*C+q[1])*NF+k,x=D.snow[m][i],y=D.rain[m][i];if(x===MISS||y===MISS){miss=true;break}sv+=q[2]*x/100;rv+=q[2]*y/100}if(!miss){a+=sv;b+=rv;n++}}
+  f[k]=n&&a+b>0?a/(a+b):NaN}
+ return f}
+const mgTypeOf=fr=>isNaN(fr)?'':fr>=.8?'qor':fr>=.2?'aralash':'yomg‘ir';
+const mgTypeIc=t=>t==='qor'?'❄':t==='aralash'?'🌨':t==='yomg‘ir'?'🌧':'';
+function mgPrecAt(la,lo){if(!D)return null;const per=sample(la,lo);if(!per)return null;const st=stats(per);return{ms0:base0(),v:st.med,sum:st.sum,sf:mgSnowFrac(la,lo)}}
+const TCS=[[-25,57,81,169],[-12,73,148,207],[0,150,204,234],[6,219,230,131],[16,244,199,85],[26,234,130,54],[38,196,69,43]];
+function tcol(v){let i=0;while(i<TCS.length-2&&v>TCS[i+1][0])i++;const a=TCS[i],b=TCS[i+1],q=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0])));return 'rgb('+[1,2,3].map(k=>Math.round(a[k]+(b[k]-a[k])*q)).join(',')+')'}
+// TS, PS: {ms0, v:Float32Array(3 soatlik)} yoki null; curMs — tanlangan kadr vaqti
+function drawMeteo(c,TS,PS,curMs){
+ c._a=[TS,PS,curMs];
+ const ser=[TS,PS].filter(Boolean),x=c.getContext('2d'),dpr=drawMeteo.dpr||window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
+ c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
+ if(!ser.length||W<60)return;
+ x.setTransform(dpr,0,0,dpr,0,0);
+ let s0=1e18,s1=0;for(const s of ser){s0=Math.min(s0,s.ms0);s1=Math.max(s1,s.ms0+s.v.length*MG3H)}
+ const N=Math.round((s1-s0)/MG3H),L0=34,R0=8,TP=8,XB=22,GAP=14,both=TS&&PS,av=H-TP-XB,
+  hT=TS?(both?Math.round((av-GAP)*.64):av):0,hP=PS?(both?av-GAP-hT:av):0,yP0=TP+hT+(both?GAP:0),
+  XL=i=>L0+(W-L0-R0)*i/N,X=i=>XL(i+.5),val=(s,i)=>mgVal(s,s0+i*MG3H),
+  nowI=Math.floor((Date.now()+5*36e5-s0)/MG3H),curI=Math.round((curMs-s0)/MG3H),
+  F='11px system-ui,sans-serif',MU='#9db3ca',halo=(s,px,py)=>{x.lineWidth=3;x.strokeStyle='rgba(15,32,54,.9)';x.strokeText(s,px,py);x.fillStyle='#fff';x.fillText(s,px,py)},
+  fut=fn=>{fn(.45);x.save();x.beginPath();x.rect(XL(nowI),0,W,H);x.clip();fn(1);x.restore();x.globalAlpha=1};
+ x.font=F;x.lineWidth=1;
+ for(let i=0;i<N;i++){const d=new Date(s0+i*MG3H);if(d.getUTCHours())continue;
+  if((i/8)%2===1){x.fillStyle='rgba(255,255,255,.04)';x.fillRect(XL(i),TP,XL(Math.min(N,i+8))-XL(i),av)}
+  x.strokeStyle='rgba(255,255,255,.2)';x.beginPath();x.moveTo(XL(i),TP);x.lineTo(XL(i),H-XB);x.stroke();
+  x.fillStyle=MU;x.textAlign='left';x.fillText(d.getUTCDate()+'.'+p2(d.getUTCMonth()+1)+' '+DS[d.getUTCDay()],XL(i)+4,H-6)}
+ if(TS){
+  const tv=Array.from({length:N},(_,i)=>val(TS,i)),vi=[];let lo=1e9,hi=-1e9;
+  tv.forEach((v,i)=>{if(!isNaN(v)){vi.push(i);if(v<lo)lo=v;if(v>hi)hi=v}});
+  if(!vi.length){lo=0;hi=10}
+  const st=hi-lo<=14?5:hi-lo<=30?10:20;lo=Math.floor((lo-1)/st)*st;hi=Math.ceil((hi+1)/st)*st;if(hi-lo<10)hi=lo+10;
+  const Y=v=>TP+hT*(1-(v-lo)/(hi-lo));
+  x.textAlign='left';x.lineWidth=1;
+  for(let g=lo;g<=hi;g+=st){x.strokeStyle=g===0?'#7cc0ffaa':'#ffffff22';x.setLineDash(g===0?[5,4]:[]);x.beginPath();x.moveTo(L0,Y(g));x.lineTo(W-R0,Y(g));x.stroke();x.fillStyle=MU;x.fillText(g+'°',2,Y(g)+4)}
+  x.setLineDash([]);
+  const gr=x.createLinearGradient(0,TP,0,TP+hT);for(let q=0;q<=10;q++)gr.addColorStop(q/10,tcol(hi-(hi-lo)*q/10));
+  const line=()=>{x.beginPath();vi.forEach((i,j)=>j?x.lineTo(X(i),Y(tv[i])):x.moveTo(X(i),Y(tv[i])))};
+  if(vi.length>1)fut(al=>{x.globalAlpha=al*.16;line();x.lineTo(X(vi[vi.length-1]),Y(lo));x.lineTo(X(vi[0]),Y(lo));x.closePath();x.fillStyle=gr;x.fill();
+   x.globalAlpha=al;line();x.strokeStyle=gr;x.lineWidth=3;x.lineJoin='round';x.stroke()});
+  x.textAlign='center';
+  for(let d=0;d*8<N;d++){let a=-1,b=-1;for(let i=d*8;i<Math.min(N,d*8+8);i++){if(isNaN(tv[i]))continue;if(a<0||tv[i]>tv[a])a=i;if(b<0||tv[i]<tv[b])b=i}
+   if(a<0)continue;
+   const mk=(i,up)=>{const px=Math.max(L0+12,Math.min(W-R0-12,X(i))),py=Y(tv[i]);
+    x.fillStyle='#fff';x.strokeStyle=tcol(tv[i]);x.lineWidth=2;x.beginPath();x.arc(X(i),py,3.5,0,7);x.fill();x.stroke();
+    x.font='bold 12px system-ui,sans-serif';halo(Math.round(tv[i])+'°',px,up?Math.max(TP+10,py-9):Math.min(TP+hT-3,py+17));x.font=F};
+   mk(a,true);if(b!==a&&tv[a]-tv[b]>=1)mk(b,false)}}
+ if(PS){
+  const pv=Array.from({length:N},(_,i)=>val(PS,i));let mx=0;for(const v of pv)if(v>mx)mx=v;
+  const top=[1,2,4,6,10,15,20,30,50,80,120,200].find(n=>n>=mx*1.2)||Math.ceil(mx*1.2),Y=v=>yP0+hP*(1-v/top);
+  x.textAlign='left';x.lineWidth=1;x.setLineDash([]);
+  for(const g of [0,top/2,top]){x.strokeStyle='#ffffff22';x.beginPath();x.moveTo(L0,Y(g));x.lineTo(W-R0,Y(g));x.stroke();x.fillStyle=MU;x.fillText(g%1?g.toFixed(1):String(g),2,Y(g)+4)}
+  x.font='10px system-ui,sans-serif';x.fillText('mm / 3 soat',L0+4,yP0+11);x.font=F;
+  const bw=(W-L0-R0)/N*.74;
+  const sf=PS.sf,hasT=!!sf;
+  fut(al=>{x.globalAlpha=al;pv.forEach((v,i)=>{if(!(v>=.05))return;const y=Y(Math.min(v,top)),h=Math.max(1.5,Y(0)-y),f=hasT&&!isNaN(sf[i])?sf[i]:0,hs=h*f;
+   x.fillStyle='#5fb3ff';x.fillRect(X(i)-bw/2,y+hs,bw,h-hs);
+   if(hs>0){x.fillStyle='#e8d9ff';x.fillRect(X(i)-bw/2,y,bw,hs);x.strokeStyle='#8a5fd6';x.lineWidth=1;x.strokeRect(X(i)-bw/2+.5,y+.5,bw-1,hs-1)}})});
+  if(hasT){x.textAlign='center';x.font='11px system-ui,sans-serif';
+   for(let d=0;d*8<N;d++){let a=-1;for(let i=d*8;i<Math.min(N,d*8+8);i++)if(pv[i]>=.3&&(a<0||pv[i]>pv[a]))a=i;if(a<0)continue;
+    const ic=mgTypeIc(mgTypeOf(sf[a]));if(ic)x.fillText(ic,X(a),Math.max(yP0+22,Y(pv[a])-14))}
+   let anyS=false,anyR=false;for(let i=0;i<N;i++)if(pv[i]>=.05&&!isNaN(sf[i])){if(sf[i]>=.5)anyS=true;else anyR=true}
+   x.font='10px system-ui,sans-serif';x.textAlign='right';let lx=W-R0-4;
+   if(anyS){x.fillStyle=MU;x.fillText('qor',lx,yP0+11);lx-=x.measureText('qor').width+4;x.fillStyle='#e8d9ff';x.fillRect(lx-8,yP0+3,8,8);lx-=18}
+   if(anyR){x.fillStyle=MU;x.fillText('yomg‘ir',lx,yP0+11);lx-=x.measureText('yomg‘ir').width+4;x.fillStyle='#5fb3ff';x.fillRect(lx-8,yP0+3,8,8)}
+   x.textAlign='center'}
+  x.textAlign='center';x.font='bold 11px system-ui,sans-serif';
+  for(let d=0;d*8<N;d++){let a=-1;for(let i=d*8;i<Math.min(N,d*8+8);i++)if(pv[i]>=.3&&(a<0||pv[i]>pv[a]))a=i;if(a<0)continue;halo(fmtMm(pv[a]),X(a),Math.max(yP0+9,Y(pv[a])-3))}
+  x.font=F}
+ if(curI>=0&&curI<N){x.strokeStyle='#ff5a5a';x.lineWidth=1.5;x.beginPath();x.moveTo(X(curI),TP);x.lineTo(X(curI),H-XB);x.stroke()}}
+addEventListener('resize',()=>{if(pt)refresh()});
+
+// ================= BOSHQARUV =================
+{const s=$('mode');[['median','Median (barqaror baho)'],['mean','Modellar o‘rtachasi'],['max','Maksimum (eng nam variant)'],['agree','Model kelishuvi, %']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o)})}
 for(const n in CITIES){const o=document.createElement('option');o.value=n;o.textContent=n;$('sel').appendChild(o)}
 $('sel').onchange=e=>{const c=CITIES[e.target.value];if(c)setPoint(c[0],c[1],e.target.value,true)};
-$('sl').oninput=e=>{stop();show(+e.target.value);clearTimeout(resume);resume=setTimeout(start,5000)};
+$('sl').oninput=e=>{stop();show(+e.target.value);clearTimeout(resume);resume=setTimeout(start,6000)};
+$('pp').onclick=()=>{clearTimeout(resume);playing?stop():start()};
+$('mode').onchange=e=>{MODE=e.target.value;FC={};updateLegend();show(cur);prerender();refresh()};
 map.on('click',e=>setPoint(e.latlng.lat,e.latlng.lng,'Xaritadan tanlangan nuqta',false));
 $('loc').onclick=()=>{
-  if(!navigator.geolocation){alert("Brauzer joylashuvni qo'llamaydi. Hududni ro'yxatdan tanlang.");return}
-  $('loc').textContent='⏳ Aniqlanmoqda…';
-  navigator.geolocation.getCurrentPosition(p=>{$('loc').textContent='✅ Lokatsiya muvaffaqiyatli aniqlandi';setPoint(p.coords.latitude,p.coords.longitude,'Sizning joylashuvingiz',true)},
-   ()=>{$('loc').textContent='📍 LOKATSIYANI ANIQLASH';alert('Ruxsat berilmadi. Hududni ro‘yxatdan tanlang yoki xaritani bosing.')},{timeout:15000});
-};
-function stop(){playing=false;clearInterval(timer)}
-function start(){clearInterval(timer);playing=true;timer=setInterval(()=>show((cur+1)%NK),900)}
-let resume;
-// barcha kadrlarni oldindan yuklash
-fetch('frames.pack').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{
-  let o=0;FR=SIZES.map(n=>{const u=URL.createObjectURL(new Blob([buf.slice(o,o+n)],{type:'image/png'}));o+=n;return u});
-  FR.forEach(u=>{const i=new Image();i.src=u});
-  show(0).then(()=>setTimeout(start,600));
-}).catch(()=>alert('frames.pack fayli topilmadi — GitHub’ga yuklang'));
-load().then(()=>refresh());
-refresh();
+ if(!navigator.geolocation){alert("Brauzer joylashuvni qo'llamaydi. Hududni ro'yxatdan tanlang.");return}
+ sq($('loc'),'⏳ …');
+ navigator.geolocation.getCurrentPosition(p=>{sq($('loc'),'✅ Aniqlandi');setPoint(p.coords.latitude,p.coords.longitude,'Sizning joylashuvingiz',true)},
+  ()=>{sq($('loc'),'📍 Lokatsiya');alert('Ruxsat berilmadi. Hududni ro‘yxatdan tanlang yoki xaritani bosing.')},{timeout:15000})};
+
+function buildModes(){
+ const s=$('mode'),old=MODE;s.innerHTML='';
+ const add=(p,v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;p.appendChild(o)};
+ add(s,'median','Median (barqaror baho)');add(s,'mean','Hamma modellar o‘rtachasi');add(s,'max','Maksimum (eng nam variant)');add(s,'agree','Model kelishuvi, %');
+ const g=document.createElement('optgroup');g.label='Alohida model';D.names.forEach((n,i)=>add(g,'M'+i,n));s.appendChild(g);
+ MODE=[...s.querySelectorAll('option')].some(o=>o.value===old)?old:'median';s.value=MODE}
+function buildDays(){
+ const el=$('days');el.innerHTML='';
+ for(let d=0;d<NF/8;d++){const a=fr(d*8),b=document.createElement('button');b.innerHTML=a.getUTCDate()+'.'+p2(a.getUTCMonth()+1)+'<br>'+DS[a.getUTCDay()];
+  b.onclick=()=>{stop();clearTimeout(resume);show(d*8);resume=setTimeout(start,8000)};el.appendChild(b)}}
+function statusLine(){
+ const now=Date.now(),nx=nextSlot(now);
+ $('status').textContent='Open-Meteo · yangilangan: '+tzClock(D.saved)+' · keyingi yangilanish: '+tzClock(nx)+' (Toshkent)'+(D.stale?' · ⚠ eski ma’lumot ishlatilmoqda (so‘rov bajarilmadi)':'')}
+function applyData(){
+ buildModes();buildDays();$('sl').max=NF-1;FC={};updateLegend();statusLine();calcPT();
+ const k=nowK();cur=k;show(k).then(()=>{refresh();prerender();loadThunder()});
+}
+function setLd(t){$('ldt').textContent=t;$('ld').hidden=false}
+async function init(){
+ $('rt').hidden=true;loading=true;
+ try{await ensureData(false)}
+ catch(e){console.error(e);$('ldt').textContent='Prognozni yuklab bo‘lmadi. Internetni tekshiring yoki birozdan so‘ng qayta urinib ko‘ring.';$('rt').hidden=false;$('ld').hidden=false;loading=false;return}
+ $('ld').hidden=true;
+ try{applyData()}catch(e){console.error(e)}
+ setTimeout(()=>{if(!playing&&!resume)start()},900);
+ loading=false}
+$('rt').onclick=init;
+async function checkSlot(){
+ if(loading||!D||Date.now()-lastTry<15*60e3)return;
+ if(D.slot===lastSlot(Date.now())&&!D.stale)return;
+ loading=true;
+ try{const old=D.saved;await ensureData(false);if(D.saved!==old){const was=playing;try{applyData()}catch(e){console.error(e)}$('ld').hidden=true;if(was)start()}else statusLine()}catch(e){console.error(e)}
+ loading=false}
+setInterval(checkSlot,5*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSlot()});
+
+// ================= VIDEO (MP4) — logo va kanal nomi har kadrda =================
+const CH_NAME='Meteo Kuzatuv',CH_TAG='@kuzatuv_meteo',VW=1080,VH=1312,VFPS=24,VPER=22,VFADE=6,MY=132;
+let vBusy=false,vBlob=null,vFile='';
+const loadImg=(src,cors)=>new Promise(res=>{const i=new Image();if(cors)i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
+const FONT='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function drawLogo(c,img,x,y,s){
+ c.save();rrect(c,x,y,s,s,s*.2);c.fillStyle='rgba(255,255,255,.14)';c.fill();c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=2;c.stroke();
+ if(img){const p=s*.08,m=s-2*p,r=Math.min(m/img.width,m/img.height),w=img.width*r,h=img.height*r;c.drawImage(img,x+(s-w)/2,y+(s-h)/2,w,h)}
+ else{c.fillStyle='#fff';c.font='800 '+Math.round(s*.4)+'px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText('MK',x+s/2,y+s/2)}
+ c.restore()}
+async function buildBase(){
+ const cvb=document.createElement('canvas');cvb.width=VW;cvb.height=HC;const c=cvb.getContext('2d');
+ c.fillStyle='#e8edf1';c.fillRect(0,0,VW,HC);
+ const Z=7,T=256,N=2**Z,wx=l=>(l+180)/360*N*T,wy=la=>(0.5-merc(la)/(2*Math.PI))*N*T;
+ const x0=wx(LON0),x1=wx(LON1),y0=wy(LAT1),y1=wy(LAT0),tmp=document.createElement('canvas');tmp.width=Math.ceil(x1-x0);tmp.height=Math.ceil(y1-y0);
+ const t=tmp.getContext('2d'),jobs=[];let ok=0;
+ for(let ty=Math.floor(y0/T);ty<=Math.floor(y1/T);ty++)for(let tx=Math.floor(x0/T);tx<=Math.floor(x1/T);tx++)
+  jobs.push(loadImg('https://tile.openstreetmap.org/'+Z+'/'+tx+'/'+ty+'.png',true).then(im=>{if(im){t.drawImage(im,tx*T-x0,ty*T-y0);ok++}}));
+ await Promise.race([Promise.all(jobs),sleep(10000)]);
+ if(ok>0){c.filter='saturate(.6) brightness(1.04)';c.drawImage(tmp,0,0,tmp.width,tmp.height,0,0,VW,HC);c.filter='none'}
+ return cvb}
+async function buildOverlay(logo){
+ const cvo=document.createElement('canvas');cvo.width=VW;cvo.height=HC;const c=cvo.getContext('2d');
+ const b=await loadImg('border.png');if(b)c.drawImage(b,0,0,VW,HC);
+ c.textAlign='center';c.textBaseline='middle';c.font='700 17px '+FONT;c.lineJoin='round';
+ for(const p of PROV){const x=(p[2]-LON0)/(LON1-LON0)*VW,y=(YMAX-merc(p[1]))/(YMAX-YMIN)*HC;c.lineWidth=4;c.strokeStyle='rgba(255,255,255,.95)';c.strokeText(p[0],x,y);c.fillStyle='#1b2a3a';c.fillText(p[0],x,y)}
+ c.textAlign='left';c.textBaseline='alphabetic';c.font='500 15px '+FONT;c.lineWidth=3;c.strokeStyle='rgba(255,255,255,.9)';c.strokeText('© OpenStreetMap contributors',12,HC-12);c.fillStyle='#333';c.fillText('© OpenStreetMap contributors',12,HC-12);
+ return cvo}
+function drawLeg(c,s,x,y,w){
+ c.textAlign='left';c.textBaseline='alphabetic';c.font='600 24px '+FONT;c.fillStyle='#d6e6f7';c.fillText(s.t,x,y);
+ const by=y+14,bh=32;c.fillStyle='#e8edf1';rrect(c,x,by,w,bh,6);c.fill();
+ c.save();rrect(c,x,by,w,bh,6);c.clip();
+ if(s.cls){const n=s.cls.length;s.cls.forEach((r,i)=>{c.fillStyle='rgba('+r[1]+','+r[2]+','+r[3]+','+(Math.max(r[4],175)/255)+')';c.fillRect(x+w*i/n,by,Math.ceil(w/n)+1,bh)})}
+ else{const g=c.createLinearGradient(x,0,x+w,0);s.st.forEach((r,i)=>g.addColorStop(i/(s.st.length-1),'rgba('+r[1]+','+r[2]+','+r[3]+','+(Math.max(r[4],175)/255)+')'));c.fillStyle=g;c.fillRect(x,by,w,bh)}
+ c.restore();
+ c.font='500 22px '+FONT;c.fillStyle='#9db3ca';
+ for(const [p,t] of s.tk){c.textAlign=p<=0?'left':p>=100?'right':'center';c.fillText(t,x+w*p/100,by+bh+26)}}
+function buildBG(logo,specs){
+ const b=document.createElement('canvas');b.width=VW;b.height=VH;const c=b.getContext('2d');
+ const g=c.createLinearGradient(0,0,0,VH);g.addColorStop(0,'#17335a');g.addColorStop(1,'#0b1829');c.fillStyle=g;c.fillRect(0,0,VW,VH);
+ drawLogo(c,logo,28,22,88);
+ c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle='#eaf2fb';c.font='800 44px '+FONT;c.fillText('3 kunlik yog‘ingarchilik kutilmasi',130,62,920);
+ c.fillStyle='#9ed0ff';c.font='700 27px '+FONT;c.fillText(CH_NAME+'  ·  '+CH_TAG,130,102);
+ let y=1028;for(const s of specs){drawLeg(c,s,40,y,1000);y+=110}
+ c.fillStyle='rgba(255,255,255,.18)';c.fillRect(40,1224,1000,2);
+ c.fillStyle='#9db3ca';c.font='500 20px '+FONT;c.fillText('Open-Meteo · ECMWF IFS/AIFS · ICON · GFS',40,1262);
+ return b}
+function mapXY(la,lo){return[(lo-LON0)/(LON1-LON0)*VW,MY+(YMAX-merc(la))/(YMAX-YMIN)*HC]}
+function drawSym(c,P,k){
+ c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+ c.font='700 28px '+FONT;c.lineWidth=4.5;c.strokeStyle='rgba(29,79,145,.95)';c.fillStyle='rgba(255,255,255,.95)';
+ for(const q of (P.sn&&P.sn[k])||[]){const[x,y]=mapXY(q[0],q[1]);c.strokeText('❄\uFE0E',x,y);c.fillText('❄\uFE0E',x,y)}
+ c.font='800 38px '+FONT;c.lineWidth=5.5;c.strokeStyle='rgba(70,45,0,.95)';c.fillStyle='#ffd400';
+ for(const q of (P.th&&P.th[k])||[]){const[x,y]=mapXY(q[0],q[1]);c.strokeText('⚡\uFE0E',x,y);c.fillText('⚡\uFE0E',x,y)}
+ c.restore()}
+function drawBadges(c,a){
+ c.save();c.textBaseline='alphabetic';
+ const hr=p2(a.getUTCHours())+':00';c.font='800 60px '+FONT;const tw=c.measureText(hr).width+44;
+ rrect(c,VW-tw-16,MY+16,tw,86,16);c.fillStyle='rgba(255,255,255,.95)';c.fill();c.fillStyle='#12263a';c.textAlign='center';c.fillText(hr,VW-tw/2-16,MY+80);
+ const dt=a.getUTCDate()+' '+MSH[a.getUTCMonth()]+', '+DS[a.getUTCDay()];c.font='800 34px '+FONT;const dw=c.measureText(dt).width+40;
+ rrect(c,16,MY+16,dw,86,16);c.fillStyle='rgba(255,255,255,.95)';c.fill();c.fillStyle='#12263a';c.fillText(dt,16+dw/2,MY+70);
+ c.restore()}
+function drawFrameAt(c,P,kA,kB,t){
+ c.drawImage(P.bg,0,0);
+ c.save();c.beginPath();c.rect(0,MY,VW,HC);c.clip();
+ c.drawImage(P.base,0,MY);c.globalAlpha=OP;c.drawImage(P.imgs[kA],0,MY,VW,HC);
+ if(t>0){c.globalAlpha=OP*t;c.drawImage(P.imgs[kB],0,MY,VW,HC)}
+ c.globalAlpha=1;c.drawImage(P.ovr,0,MY);drawSym(c,P,t>.5?kB:kA);c.restore();
+ const k=t>.5?kB:kA;
+ c.textBaseline='alphabetic';
+ drawBadges(c,fr(k));
+ c.textAlign='left';c.fillStyle='#fff';c.font='800 38px '+FONT;c.fillText(label(k),40,MY+HC+54);
+ // vaqt chizig‘i
+ const tx=40,tw2=1000,ty=MY+HC+78,fr_=(kA+(t>.5?1:0)+(t>0&&t<=.5?t:0));
+ c.fillStyle='rgba(255,255,255,.16)';rrect(c,tx,ty,tw2,10,5);c.fill();
+ c.fillStyle='#7cc0ff';rrect(c,tx,ty,Math.max(10,tw2*Math.min(1,(kA+t+.5)/NF)),10,5);c.fill();
+ c.font='600 22px '+FONT;c.fillStyle='#9db3ca';
+ for(let d=0;d*8<NF;d++){const a=fr(d*8);c.fillStyle='rgba(255,255,255,.4)';c.fillRect(tx+tw2*d*8/NF,ty-4,2,18);c.fillStyle='#9db3ca';c.textAlign='left';c.fillText(a.getUTCDate()+'.'+p2(a.getUTCMonth()+1)+' '+DS[a.getUTCDay()],tx+tw2*d*8/NF+6,ty+38)}}
+async function encodeMP4(c,total,at,onP){
+ let cfg=null;
+ for(const codec of ['avc1.64002A','avc1.4D002A','avc1.42E02A']){const o={codec,width:VW,height:VH,bitrate:6e6,framerate:VFPS};try{const s=await VideoEncoder.isConfigSupported(o);if(s&&s.supported){cfg=o;break}}catch(e){}}
+ if(!cfg)throw new Error('H.264 kodek yo‘q');
+ const target=new Mp4Muxer.ArrayBufferTarget(),mux=new Mp4Muxer.Muxer({target,video:{codec:'avc',width:VW,height:VH},fastStart:'in-memory'});
+ let err=null;const enc=new VideoEncoder({output:(ch,m)=>mux.addVideoChunk(ch,m),error:e=>{err=e}});enc.configure(cfg);
+ for(let i=0;i<total;i++){
+  if(err)throw err;at(i);
+  const f=new VideoFrame(c.canvas,{timestamp:Math.round(i*1e6/VFPS),duration:Math.round(1e6/VFPS)});enc.encode(f,{keyFrame:i%(VFPS*2)===0});f.close();
+  while(enc.encodeQueueSize>6)await sleep(4);
+  if(i%6===0){onP(i/total);await sleep(0)}}
+ await enc.flush();if(err)throw err;mux.finalize();enc.close();
+ return new Blob([target.buffer],{type:'video/mp4'})}
+async function recordVideo(c,total,at,onP){
+ const types=['video/mp4;codecs=avc1.64002A','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+ const mt=window.MediaRecorder&&types.find(t=>MediaRecorder.isTypeSupported(t));if(!mt)throw new Error('Brauzer video yozishni qo‘llamaydi');
+ const rec=new MediaRecorder(c.canvas.captureStream(VFPS),{mimeType:mt,videoBitsPerSecond:6e6}),parts=[];
+ rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+ const done=new Promise(r=>rec.onstop=r);rec.start(500);const t0=performance.now();
+ await new Promise(res=>{let last=-1;(function tick(){const el=(performance.now()-t0)/1000*VFPS,i=Math.min(total-1,Math.floor(el));
+  if(i!==last){at(i);last=i;onP(i/total)}if(el>=total)res();else setTimeout(tick,20)})()});
+ await sleep(250);rec.stop();await done;return new Blob(parts,{type:mt.split(';')[0]})}
+async function exportVideo(){
+ if(vBusy||!D)return;vBusy=true;const was=playing;stop();clearTimeout(resume);
+ const btn=$('vid'),msg=$('vmsg'),set=t=>sq(btn,t);$('dl').hidden=true;vBlob=null;
+ try{
+  set('⏳ Kadrlar tayyorlanmoqda…');
+  const imgs=[];for(let k=0;k<NF;k++){imgs[k]=await loadImg(getFrame(k));await sleep(0)}
+  set('⏳ Xarita va logo tayyorlanmoqda…');
+  const logo=await loadImg('logo.png'),specs=legSpecs().filter(s=>!s.snow||Object.keys(FSN).some(k=>FSN[k]));
+  const P={imgs,base:await buildBase(),ovr:await buildOverlay(logo),bg:null};P.bg=buildBG(logo,specs);P.sn=imgs.map((_,k)=>SNA[k]?snowPtsZ(SNA[k][0],SNA[k][1],1.7,null):[]);P.th=imgs.map((_,k)=>(TH&&TH[k])||[]);
+  const cv2=document.createElement('canvas');cv2.width=VW;cv2.height=VH;const c=cv2.getContext('2d');
+  const total=NF*VPER,at=i=>{const sg=Math.floor(i/VPER),j=i%VPER,kB=Math.min(sg+1,NF-1),t=j<VPER-VFADE||sg===NF-1?0:(j-(VPER-VFADE)+1)/(VFADE+1);drawFrameAt(c,P,sg,kB,t)};
+  const onP=p=>set('⏳ Video kodlanmoqda… '+Math.round(p*100)+'%');
+  let blob;
+  if(window.VideoEncoder&&window.VideoFrame&&typeof Mp4Muxer!=='undefined'){try{blob=await encodeMP4(c,total,at,onP)}catch(e){console.warn('WebCodecs ishlamadi, zaxira usul:',e);blob=null}}
+  if(!blob){msg.textContent='Zaxira usul: video real vaqtda yoziladi (~'+Math.round(total/VFPS)+' soniya). Sahifani yopmang.';blob=await recordVideo(c,total,at,onP)}
+  const mp4=/mp4/.test(blob.type),d=new Date(),ymd=d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate());
+  vBlob=blob;vFile='meteo_map_uzbekistan_'+ymd+(mp4?'.mp4':'.webm');
+  $('dl').textContent='⬇️ Saqlash ('+(blob.size/1048576).toFixed(1)+' MB, '+(mp4?'MP4':'WebM')+')';$('dl').hidden=false;
+  msg.textContent=mp4?'Tayyor. Logo va "'+CH_NAME+'" nomi sarlavhada saqlangan.':'Brauzeringiz MP4 yozmadi — WebM tayyorlandi. Haqiqiy MP4 uchun Chrome/Edge (kompyuter yoki Android) dan foydalaning.';
+ }catch(e){console.error(e);msg.textContent='Video tayyorlanmadi: '+(e&&e.message||e)}
+ set('🎬 MP4 video');vBusy=false;if(was)start()}
+async function saveBlobFile(blob,name){
+ const f=new File([blob],name,{type:blob.type});
+ if(/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Meteo Map Uzbekistan'});return}catch(e){if(e&&e.name==='AbortError')return}}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+async function saveVideo(){if(vBlob)return saveBlobFile(vBlob,vFile)}
+$('vid').onclick=exportVideo;$('dl').onclick=saveVideo;
+
+// ================= METEOGRAMMA PNG (logo va kanal nomi bilan) =================
+let mgBusy=false;
+async function exportMeteogram(o){
+ const src=$(o.cv),btn=$(o.btn);if(mgBusy||!src||!src._a)return;
+ mgBusy=true;const t0=btn.textContent;btn.textContent='⏳ Tayyorlanmoqda…';
+ const off=document.createElement('canvas');off.style.cssText='position:fixed;left:-9999px;top:0;width:520px;height:340px';document.body.appendChild(off);
+ try{
+  drawMeteo.dpr=4;drawMeteo(off,...src._a);delete drawMeteo.dpr;
+  const logo=await loadImg('logo.png'),W=1080,H=1200,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#17335a');g.addColorStop(1,'#0b1829');c.fillStyle=g;c.fillRect(0,0,W,H);
+  drawLogo(c,logo,36,30,108);c.textBaseline='alphabetic';c.textAlign='left';
+  c.fillStyle='#eaf2fb';c.font='800 48px '+FONT;c.fillText('3 kunlik ob-havo kutilmasi',168,84,880);
+  c.fillStyle='#9ed0ff';c.font='700 30px '+FONT;c.fillText(CH_NAME+'  ·  '+CH_TAG,168,124);
+  c.fillStyle='#9db3ca';c.font='500 24px '+FONT;c.fillText('Meteogramma · harorat va yog‘in · 3 soatlik qadam',168,156);
+  c.fillStyle='#eaf2fb';c.font='700 30px '+FONT;c.fillText($(o.where).textContent,40,222,1000);
+  c.fillStyle=o.accent;c.font='800 62px '+FONT;c.fillText($(o.now).textContent,40,294,1000);
+  c.fillStyle='#c9dbee';c.font='500 26px '+FONT;c.fillText($(o.rng).textContent,40,336,1000);
+  c.fillStyle='#9db3ca';c.font='500 24px '+FONT;c.fillText($(o.tot).textContent,40,374,1000);
+  c.save();rrect(c,30,396,1020,672,18);c.fillStyle='rgba(255,255,255,.07)';c.fill();c.strokeStyle='rgba(255,255,255,.14)';c.lineWidth=2;c.stroke();c.restore();
+  c.drawImage(off,40,404,1000,Math.round(1000*340/520));
+  c.fillStyle='#9db3ca';c.font='500 22px '+FONT;c.fillText('Qizil chiziq — tanlangan vaqt · xira qism — o‘tgan vaqt',40,1098);
+  c.fillStyle='rgba(255,255,255,.18)';c.fillRect(40,1118,1000,2);
+  c.fillStyle='#9db3ca';c.font='500 19px '+FONT;c.fillText('Open-Meteo · ECMWF IFS/AIFS · ICON · GFS',40,1156);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)throw new Error('PNG yaratilmadi');
+  const d=new Date();await saveBlobFile(blob,o.file+'_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())+'.png');
+ }catch(e){console.error(e);alert('Meteogramma saqlanmadi: '+(e&&e.message||e))}
+ delete drawMeteo.dpr;off.remove();btn.textContent=t0;mgBusy=false}
+$('mgdl').onclick=()=>exportMeteogram({cv:'chart',btn:'mgdl',where:'where',now:'now',rng:'rng',tot:'tot',accent:'#7cc0ff',file:'meteogramma_yogin'});
+
+init();
+</script>
+<script>
+// ================= HARORAT XARITASI (2-xarita) — yog‘in kodiga bog‘liq emas =================
+// Ma’lumot: temp.json (Open-Meteo, kalit serverda: harorat/fetch_harorat.py). Brauzer APIga murojaat qilmaydi -> limit sarflanmaydi.
+// Yangilanish: Toshkent 04:00 va 15:00 (UTC 23:00 va 10:00).
+(()=>{
+'use strict';
+const CK_T='mm_temp_v1',FILE_T='temp.json',UPD_T=[600,1380],OFF=80;
+// Shkala videodan: har 2°C da pog‘ona, -20…+20; chegaradan tashqari qiymatlar chetki rangda
+const BC=['#2b3a85','#3951a9','#3560b1','#2e6fb9','#3780c5','#4994cf','#5ca9da','#77bae6','#96ccea','#b6dbef','#d5ecf5','#eef5c7','#dbeca0','#dbe683','#eae372','#f2d762','#f4c755','#f3b149','#f19b40','#ea8236','#df6630','#c4452b'];
+const TMIN=-30,TMAX=45,TKK=10;
+const bandOf=v=>Math.max(0,Math.min(21,Math.floor((v+20)/2)+1));
+const LUT=(()=>{const n=(TMAX-TMIN)*TKK+1,L=new Uint8ClampedArray(n*4);
+ for(let i=0;i<n;i++){const h=BC[bandOf(TMIN+i/TKK)];for(let c=0;c<3;c++)L[i*4+c]=parseInt(h.substr(1+c*2,2),16);L[i*4+3]=255}
+ return L})();
+const OPT=0.8;
+
+// ---- yangilanish jadvali ----
+function tslots(now){const d=new Date(now),day=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()),a=[];
+ for(let i=-1;i<=1;i++)for(const m of UPD_T)a.push(day+i*864e5+m*6e4);return a.sort((x,y)=>x-y)}
+const tLastSlot=n=>{const s=tslots(n).filter(x=>x<=n);return s[s.length-1]};
+const tNextSlot=n=>tslots(n).find(x=>x>n);
+
+// ---- ma’lumot ----
+let T=null,tTry=0,tBusy=false;
+const tb0=()=>{const m=/^(\d+)-(\d+)-(\d+)/.exec(T.t0);return Date.UTC(+m[1],+m[2]-1,+m[3])};
+const tfr=k=>new Date(tb0()+k*3*36e5);
+const tlabel=k=>{const a=tfr(k),b=tfr(k+1);return a.getUTCDate()+'-'+MON[a.getUTCMonth()]+', '+DAYS[a.getUTCDay()]+', '+p2(a.getUTCHours())+':00–'+p2(b.getUTCHours())+':00'};
+const tshort=k=>{const a=tfr(k),b=tfr(k+1);return a.getUTCDate()+'.'+p2(a.getUTCMonth()+1)+'  '+p2(a.getUTCHours())+'–'+p2(b.getUTCHours())};
+const tnowK=()=>Math.max(0,Math.min(NF-1,Math.floor((Date.now()+5*36e5-tb0())/(3*36e5))));
+const fT=v=>(v==null||isNaN(v))?'—':(Math.round(v*10)/10).toFixed(1)+'°';
+
+function tSet(c,stale){
+ const data=[],names=[],colors=[],ids=[];
+ c.ids.forEach((id,i)=>{const u=b64u16(c.d[i]);let any=false;for(let j=0;j<u.length;j++)if(u[j]!==MISS){any=true;break}
+  if(!any)return;const m=MODELS.find(x=>x[0]===id);data.push(u);ids.push(id);names.push(m?m[1]:id);colors.push(m?m[2]:'#fff')});
+ if(!data.length)throw new Error('Harorat ma’lumoti bo‘sh');
+ T={t0:c.t0,data,names,colors,ids,slot:c.slot,saved:c.saved,stale}}
+async function tEnsure(){
+ const now=Date.now();tTry=now;
+ const c=lsGet(CK_T);let j=null,why='';
+ try{const r=await fetch(FILE_T+'?v='+Math.floor(now/6e5),{cache:'no-cache'});if(r.ok)j=await r.json();else why='serverda '+FILE_T+' yo‘q (HTTP '+r.status+')'}catch(e){why='fayl o‘qilmadi: '+(e&&e.message||e)}
+ const ok=x=>x&&x.d&&x.R===R&&x.C===C&&x.NF===NF;
+ if(j&&!ok(j))why='fayl formati mos emas (R/C/NF)';
+ if(ok(j)){if(!c||c.saved!==j.saved)lsSet(CK_T,j);tSet(j,now-j.saved>30*36e5);return}
+ if(ok(c)){tSet(c,true);return}
+ throw new Error(why||'temp.json yo‘q')}
+
+// ---- maydon ----
+let MODE_T='median',FCT={};
+function fieldT(k,mode){
+ const f=new Float32Array(NP),M=T.data.length,mm=/^M(\d+)$/.exec(mode),t=[];
+ for(let p=0;p<NP;p++){
+  if(mm){const v=T.data[+mm[1]][p*NF+k];if(v!==MISS){f[p]=v/100-OFF;continue}}
+  t.length=0;
+  for(let m=0;m<M;m++){const v=T.data[m][p*NF+k];if(v!==MISS)t.push(v/100-OFF)}
+  const n=t.length;if(!n){f[p]=0;continue}
+  if(mode==='mean'){let s=0;for(const x of t)s+=x;f[p]=s/n}
+  else if(mode==='max'){let m2=-1e9;for(const x of t)if(x>m2)m2=x;f[p]=m2}
+  else if(mode==='min'){let m2=1e9;for(const x of t)if(x<m2)m2=x;f[p]=m2}
+  else{t.sort((a,b)=>a-b);f[p]=n%2?t[(n-1)/2]:(t[n/2-1]+t[n/2])/2}}
+ return f}
+
+// ---- tasvir ----
+const cvT=document.createElement('canvas');cvT.width=WC;cvT.height=HC;
+const cxT=cvT.getContext('2d'),IMGT=cxT.createImageData(WC,HC),FT=new Float32Array(WC*HC);
+function contoursT(F,lo,hi){
+ const S=3,nx=Math.floor((WC-1)/S),ny=Math.floor((HC-1)/S),c=cxT;
+ c.save();c.lineCap='round';c.lineJoin='round';
+ for(let lev=Math.ceil(lo/2)*2;lev<=hi;lev+=2){
+  c.strokeStyle=lev===0?'#0d3b9e':lev%4===0?'rgba(40,40,50,.8)':'rgba(40,40,50,.4)';c.lineWidth=lev===0?3.2:lev%4===0?2:1;
+  c.beginPath();const cand=[];
+  for(let j=0;j<ny;j++){const y0=j*S;
+   for(let i=0;i<nx;i++){const x0=i*S,a=F[y0*WC+x0],b=F[y0*WC+x0+S],cc=F[(y0+S)*WC+x0+S],d=F[(y0+S)*WC+x0];
+    const A=a>=lev,B=b>=lev,Cc=cc>=lev,Dd=d>=lev;if(A===B&&B===Cc&&Cc===Dd)continue;
+    const P=[];
+    if(A!==B){const t=(lev-a)/(b-a);P.push([x0+t*S,y0])}
+    if(B!==Cc){const t=(lev-b)/(cc-b);P.push([x0+S,y0+t*S])}
+    if(Cc!==Dd){const t=(lev-d)/(cc-d);P.push([x0+t*S,y0+S])}
+    if(A!==Dd){const t=(lev-a)/(d-a);P.push([x0,y0+t*S])}
+    if(P.length===2){c.moveTo(P[0][0],P[0][1]);c.lineTo(P[1][0],P[1][1])}
+    else if(P.length===4){c.moveTo(P[0][0],P[0][1]);c.lineTo(P[3][0],P[3][1]);c.moveTo(P[1][0],P[1][1]);c.lineTo(P[2][0],P[2][1])}
+    if(lev%4===0&&P.length>=2&&P[0][0]>80&&P[0][0]<WC-80&&P[0][1]>50&&P[0][1]<HC-40)cand.push(P[0])}}
+  c.stroke();
+  if(lev%4===0){c.font='800 19px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
+   for(const p of pickLabels(cand,3,260)){const t=lev+'°';
+    c.lineWidth=5;c.strokeStyle='rgba(255,255,255,.95)';c.strokeText(t,p[0],p[1]);c.fillStyle=lev===0?'#0d3b9e':'#1a1a24';c.fillText(t,p[0],p[1])}}}
+ c.restore()}
+function paintT(f){
+ smooth(f,FT);
+ const d=IMGT.data,n=WC*HC,mx=(TMAX-TMIN)*TKK;let lo=1e9,hi=-1e9;
+ for(let i=0,o=0;i<n;i++,o+=4){
+  const v=FT[i];if(v<lo)lo=v;if(v>hi)hi=v;
+  const ix=(Math.max(0,Math.min(mx,Math.round((v-TMIN)*TKK))))*4;
+  d[o]=LUT[ix];d[o+1]=LUT[ix+1];d[o+2]=LUT[ix+2];d[o+3]=255}
+ cxT.putImageData(IMGT,0,0);
+ contoursT(FT,lo,hi)}
+function frameT(k){
+ if(FCT[k])return FCT[k];
+ paintT(fieldT(k,MODE_T));
+ return FCT[k]=cvT.toDataURL('image/png')}
+let preTokT=0;
+function prerenderT(){const tok=++preTokT;let n=0;(function step(){if(tok!==preTokT||!T||n>=NF)return;frameT((cur2+n)%NF);n++;setTimeout(step,25)})()}
+
+// ---- xarita ----
+const m2=L.map('map2',{zoomControl:false,attributionControl:true,dragging:!L.Browser.mobile,zoomSnap:.25}).setView([41.0,64.5],6);
+window.m2=m2;
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Data © Open-Meteo · © @kuzatuv_meteo'}).addTo(m2);
+m2.createPane('lbl').classList.add('lbl');
+const BL='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const ovs2=[L.imageOverlay(BL,BOUNDS,{opacity:0,interactive:false}).addTo(m2),L.imageOverlay(BL,BOUNDS,{opacity:0,interactive:false}).addTo(m2)];
+const bo2=L.imageOverlay('border.png',BOUNDS,{opacity:1,interactive:false}).addTo(m2);bo2.on('error',()=>bo2.remove());
+const pms2=PROV.map(p=>({m:L.marker([p[1],p[2]],{pane:'lbl',interactive:false,keyboard:false,icon:L.divIcon({className:'pn',html:'<span>'+p[0]+'</span>',iconSize:[0,0]})}).addTo(m2),z:p[3]}));
+function pnUpd2(){const z=m2.getZoom();pms2.forEach(o=>{const e=o.m.getElement();if(e)e.style.display=z>=o.z?'':'none'})}
+m2.on('zoomend',pnUpd2);pnUpd2();
+const tcC2=L.control({position:'topright'});tcC2.onAdd=()=>{const d=L.DomUtil.create('div','tc');d.id='tc2';d.textContent='—';return d};tcC2.addTo(m2);
+const dcC2=L.control({position:'topleft'});dcC2.onAdd=()=>{const d=L.DomUtil.create('div','tc');d.id='dc2';d.textContent='—';return d};dcC2.addTo(m2);L.control.zoom({position:'bottomright'}).addTo(m2);
+const lgC2=L.control({position:'bottomleft'});lgC2.onAdd=()=>{const d=L.DomUtil.create('div','mlg');d.id='mlg2';return d};lgC2.addTo(m2);
+
+// ---- legenda ----
+const BLK=BC.slice(1,21).map(c=>'<i style="background:'+c+'"></i>').join('');
+function tTicks(el,vals){el.innerHTML=vals.map(v=>{const pos=(v+20)/40*100;return '<span style="left:'+pos+'%;transform:translateX('+(pos<=0?0:pos>=100?-100:-50)+'%)">'+v+'</span>'}).join('')}
+function legendT(){
+ $('tleg').innerHTML=BLK;tTicks($('tlgt'),[-20,-12,-4,0,4,12,20]);
+ const m=$('mlg2');m.innerHTML='<div class="mb"><div>Harorat, °C</div><div class="s blk">'+BLK+'</div><div class="t"></div></div>';
+ tTicks(m.querySelector('.t'),[-20,0,20])}
+
+// ---- kadrlar ----
+let cur2=0,front2=0,busy2=false,want2=null,playing2=false,timer2=null,resume2=null;
+async function showT(k){
+ if(!T)return;
+ if(busy2){want2=k;return}
+ busy2=true;
+ try{
+  const nxt=1-front2,o=ovs2[nxt];o.setUrl(frameT(k));
+  try{await o.getElement().decode()}catch(e){}
+  o.setOpacity(OPT);ovs2[front2].setOpacity(0);front2=nxt;cur2=k;$('tsl').value=k;
+ }finally{busy2=false}
+ refreshT();
+ if(want2!==null&&want2!==cur2){const w=want2;want2=null;return showT(w)}want2=null}
+function stopT(){playing2=false;clearInterval(timer2);$('tpp').textContent='▶'}
+function startT(){clearInterval(timer2);playing2=true;$('tpp').textContent='⏸';timer2=setInterval(()=>showT((cur2+1)%NF),900)}
+
+// ---- nuqta (alohida lokatsiya tanlash) ----
+let pt2=null,mk2=null,PT2=null,PTN2='';
+function sampleT(la,lo){
+ if(la<LAT0||la>LAT1||lo<LON0||lo>LON1)return null;
+ const gy=(la-LAT0)/(LAT1-LAT0)*(R-1),gx=(lo-LON0)/(LON1-LON0)*(C-1);
+ const r0=Math.min(R-2,Math.floor(gy)),c0=Math.min(C-2,Math.floor(gx)),ty=gy-r0,tx=gx-c0;
+ const ps=[[r0,c0,(1-ty)*(1-tx)],[r0,c0+1,(1-ty)*tx],[r0+1,c0,ty*(1-tx)],[r0+1,c0+1,ty*tx]];
+ return T.data.map(a=>{const s=new Float32Array(NF);
+  for(let k=0;k<NF;k++){let v=0,miss=false;for(const q of ps){const x=a[(q[0]*C+q[1])*NF+k];if(x===MISS){miss=true;break}v+=q[2]*(x/100-OFF)}s[k]=miss?NaN:v}
+  return s})}
+function statsT(per){
+ const r={mean:new Float32Array(NF),med:new Float32Array(NF),max:new Float32Array(NF),min:new Float32Array(NF),n:new Float32Array(NF)};
+ for(let k=0;k<NF;k++){const v=[];for(const s of per)if(!isNaN(s[k]))v.push(s[k]);
+  const n=v.length;r.n[k]=n;if(!n)continue;v.sort((a,b)=>a-b);let s=0;for(const x of v)s+=x;
+  r.mean[k]=s/n;r.med[k]=n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2;r.max[k]=v[n-1];r.min[k]=v[0]}
+ return r}
+function calcT(){if(!pt2||!T){PT2=null;return}const per=sampleT(pt2[0],pt2[1]);PT2=per?{per,st:statsT(per)}:{out:true}}
+window.mgTempAt=(la,lo)=>{if(!T)return null;const per=sampleT(la,lo);return per?{ms0:tb0(),v:statsT(per).med}:null};
+function barsT(){
+ const m=/^M(\d+)$/.exec(MODE_T);if(m)return PT2.per[+m[1]];
+ return MODE_T==='mean'?PT2.st.mean:MODE_T==='max'?PT2.st.max:MODE_T==='min'?PT2.st.min:PT2.st.med}
+function setPointT(la,lo,name,zoom){
+ pt2=[la,lo];PTN2=name||'Tanlangan nuqta';
+ if(mk2)mk2.remove();mk2=L.marker([la,lo]).addTo(m2);
+ if(zoom)m2.setView([la,lo],typeof zoom==='number'?zoom:Math.max(m2.getZoom(),8));
+ mk2.bindPopup($('tinfo'),{maxWidth:340,minWidth:300,className:'mgp',autoPanPadding:[10,60]}).openPopup();mk2.on('popupopen',()=>setTimeout(()=>refreshT(),0));
+ $('tinfo').style.display='block';
+ $('twhere').textContent='📍 '+PTN2+' · '+la.toFixed(4)+', '+lo.toFixed(4);
+ calcT();refreshT()}
+
+// ---- ko‘rinish ----
+function refreshT(){
+ if(!T)return;
+ const nk=tnowK();
+ $('ttime').innerHTML=tlabel(cur2).split(', ').pop()+'<small> UTC+5</small>'+(cur2===nk?'<span class="nb">hozir</span>':'');
+ const tc=$('tc2');if(tc)tc.innerHTML=p2(tfr(cur2).getUTCHours())+':00'+(cur2===nk?'<span class="nb">hozir</span>':'');const dc=$('dc2');if(dc){const a=tfr(cur2);dc.textContent=a.getUTCDate()+' '+MSH[a.getUTCMonth()]}
+ const day=Math.floor(cur2/8);document.querySelectorAll('#tdays button').forEach((b,i)=>b.classList.toggle('on',i===day));
+ if(!pt2)return;
+ let html='<b>📍 '+PTN2+'</b><br>Koordinata: '+pt2[0].toFixed(4)+', '+pt2[1].toFixed(4)+'<br>';
+ if(!PT2||PT2.out){html+='Bu nuqta prognoz hududidan tashqarida.';$('tnow').textContent='—';$('trng').textContent='';$('ttot').textContent='';
+  $('ttot').textContent='Bu nuqta prognoz hududidan tashqarida.';drawT(null);return}
+ const bars=barsT(),v=bars[cur2],pm=mgPrecAt(pt2[0],pt2[1]),pv=mgVal(pm,tb0()+cur2*MG3H);
+ $('tnow').innerHTML=fT(v)+' <small>C</small>';
+ const tyT=(pv>=.1&&pm&&pm.sf)?mgTypeOf(pm.sf[cur2]):'',tyTS=tyT?' · '+mgTypeIc(tyT)+' '+tyT:'';
+ $('trng').textContent=isNaN(pv)?'':'💧 '+fmtMm(pv)+' mm / 3 soat · '+inten(pv)+tyTS;
+ let lo=1e9,hi=-1e9;for(const x of bars){if(isNaN(x))continue;if(x<lo)lo=x;if(x>hi)hi=x}
+ $('ttot').textContent='3 kunlik: eng past '+fT(lo)+' · eng yuqori '+fT(hi)+(pm?' · yog‘in jami ≈ '+fmtMm(pm.sum)+' mm':'');
+ html+='🌡 '+tshort(cur2)+': <b>'+fT(v)+'C</b>'+(isNaN(pv)?'':'<br>💧 '+fmtMm(pv)+' mm / 3 soat'+tyTS);
+ drawT(pm)}
+function drawT(pm){
+ const c=$('tchart');
+ if(!PT2||PT2.out||!T){c._a=null;c.width=c.width;return}
+ drawMeteo(c,{ms0:tb0(),v:barsT()},pm,tb0()+cur2*MG3H)}
+
+// ---- boshqaruv ----
+for(const n in CITIES){const o=document.createElement('option');o.value=n;o.textContent=n;$('tsel').appendChild(o)}
+$('tsel').onchange=e=>{const c=CITIES[e.target.value];if(c)setPointT(c[0],c[1],e.target.value,true)};
+m2.on('click',e=>setPointT(e.latlng.lat,e.latlng.lng,'Xaritadan tanlangan nuqta',false));
+$('tloc').onclick=()=>{
+ if(!navigator.geolocation){alert("Brauzer joylashuvni qo'llamaydi. Hududni ro'yxatdan tanlang.");return}
+ sq($('tloc'),'⏳ …');
+ navigator.geolocation.getCurrentPosition(p=>{sq($('tloc'),'✅ Aniqlandi');setPointT(p.coords.latitude,p.coords.longitude,'Sizning joylashuvingiz',true)},
+  ()=>{sq($('tloc'),'📍 Lokatsiya');alert('Ruxsat berilmadi. Hududni ro‘yxatdan tanlang yoki xaritani bosing.')},{timeout:15000})};
+$('tsl').oninput=e=>{stopT();showT(+e.target.value);clearTimeout(resume2);resume2=setTimeout(startT,6000)};
+$('tpp').onclick=()=>{clearTimeout(resume2);playing2?stopT():startT()};
+$('tmode').onchange=e=>{MODE_T=e.target.value;FCT={};showT(cur2);prerenderT();refreshT()};
+function buildModesT(){
+ const s=$('tmode'),old=MODE_T;s.innerHTML='';
+ const add=(p,v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;p.appendChild(o)};
+ add(s,'median','Median (barqaror baho)');add(s,'mean','Modellar o‘rtachasi');add(s,'max','Eng issiq variant');add(s,'min','Eng sovuq variant');
+ const g=document.createElement('optgroup');g.label='Alohida model';T.names.forEach((n,i)=>add(g,'M'+i,n));s.appendChild(g);
+ MODE_T=[...s.querySelectorAll('option')].some(o=>o.value===old)?old:'median';s.value=MODE_T}
+function buildDaysT(){
+ const el=$('tdays');el.innerHTML='';
+ for(let d=0;d<NF/8;d++){const a=tfr(d*8),b=document.createElement('button');b.innerHTML=a.getUTCDate()+'.'+p2(a.getUTCMonth()+1)+'<br>'+DS[a.getUTCDay()];
+  b.onclick=()=>{stopT();clearTimeout(resume2);showT(d*8);resume2=setTimeout(startT,8000)};el.appendChild(b)}}
+function statusT(){
+ const nx=tNextSlot(Date.now());
+ $('tstatus').textContent='Open-Meteo · yangilangan: '+tzClock(T.saved)+' · keyingi yangilanish: '+tzClock(nx)+' (Toshkent)'+(T.stale?' · ⚠ eski ma’lumot ishlatilmoqda':'')}
+function applyT(){
+ $('tpp').hidden=false;buildModesT();buildDaysT();$('tsl').max=NF-1;FCT={};legendT();statusT();calcT();
+ const k=tnowK();cur2=k;showT(k).then(()=>{refreshT();prerenderT()})}
+async function initT(){
+ $('trt').hidden=true;tBusy=true;
+ try{await tEnsure()}
+ catch(e){console.warn(e);
+  $('ldt2').textContent='Harorat prognozini yuklab bo‘lmadi. Internetni tekshiring yoki birozdan so‘ng qayta urinib ko‘ring.';$('trt').hidden=false;$('ld2').hidden=false;tBusy=false;return}
+ $('ld2').hidden=true;$('ld2').classList.remove('err');
+ try{applyT()}catch(e){console.error(e)}
+ setTimeout(()=>{if(!playing2&&!resume2)startT()},900);
+ tBusy=false}
+$('trt').onclick=initT;
+$('tmgdl').onclick=()=>exportMeteogram({cv:'tchart',btn:'tmgdl',where:'twhere',now:'tnow',rng:'trng',tot:'ttot',accent:'#ffb55c',file:'meteogramma_harorat'});
+
+// ================= VIDEO (MP4) — harorat xaritasi; logo va kanal nomi har kadrda =================
+let tvBusy=false,tvBlob=null,tvFile='';
+function buildBGT(logo,spec,sub){
+ const b=document.createElement('canvas');b.width=VW;b.height=VH;const c=b.getContext('2d');
+ const g=c.createLinearGradient(0,0,0,VH);g.addColorStop(0,'#17335a');g.addColorStop(1,'#0b1829');c.fillStyle=g;c.fillRect(0,0,VW,VH);
+ drawLogo(c,logo,28,22,88);
+ c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle='#eaf2fb';c.font='800 44px '+FONT;c.fillText('3 kunlik harorat kutilmasi',130,62,920);
+ c.fillStyle='#9ed0ff';c.font='700 27px '+FONT;c.fillText(CH_NAME+'  ·  '+CH_TAG,130,102);
+ drawLeg(c,spec,40,1028,1000);
+ c.fillStyle='rgba(255,255,255,.18)';c.fillRect(40,1224,1000,2);
+ c.fillStyle='#9db3ca';c.font='500 20px '+FONT;c.fillText('Open-Meteo · ECMWF IFS/AIFS · ICON · GFS',40,1262);
+ return b}
+function drawFrameT(c,P,kA,kB,t){
+ c.drawImage(P.bg,0,0);
+ c.save();c.beginPath();c.rect(0,MY,VW,HC);c.clip();
+ c.drawImage(P.base,0,MY);c.globalAlpha=OPT;c.drawImage(P.imgs[kA],0,MY,VW,HC);
+ if(t>0){c.globalAlpha=OPT*t;c.drawImage(P.imgs[kB],0,MY,VW,HC)}
+ c.globalAlpha=1;c.drawImage(P.ovr,0,MY);c.restore();
+ const k=t>.5?kB:kA;
+ c.textBaseline='alphabetic';
+ drawBadges(c,tfr(k));
+ c.textAlign='left';c.fillStyle='#fff';c.font='800 38px '+FONT;c.fillText(tlabel(k),40,MY+HC+54);
+ const tx=40,tw2=1000,ty=MY+HC+78;
+ c.fillStyle='rgba(255,255,255,.16)';rrect(c,tx,ty,tw2,10,5);c.fill();
+ c.fillStyle='#ffb55c';rrect(c,tx,ty,Math.max(10,tw2*Math.min(1,(kA+t+.5)/NF)),10,5);c.fill();
+ c.font='600 22px '+FONT;
+ for(let d=0;d*8<NF;d++){const a=tfr(d*8);c.fillStyle='rgba(255,255,255,.4)';c.fillRect(tx+tw2*d*8/NF,ty-4,2,18);c.fillStyle='#9db3ca';c.textAlign='left';c.fillText(a.getUTCDate()+'.'+p2(a.getUTCMonth()+1)+' '+DS[a.getUTCDay()],tx+tw2*d*8/NF+6,ty+38)}}
+async function exportVideoT(){
+ if(tvBusy||vBusy||!T)return;tvBusy=true;const was=playing2;stopT();clearTimeout(resume2);
+ const btn=$('tvid'),msg=$('tvmsg'),set=x=>sq(btn,x);$('tdl').hidden=true;tvBlob=null;msg.textContent='';
+ try{
+  set('⏳ Kadrlar tayyorlanmoqda…');
+  const imgs=[];for(let k=0;k<NF;k++){imgs[k]=await loadImg(frameT(k));await sleep(0)}
+  set('⏳ Xarita va logo tayyorlanmoqda…');
+  const logo=await loadImg('logo.png'),hx=(h,i)=>parseInt(h.substr(1+i*2,2),16);
+  const spec={t:'Harorat, °C (3 soatlik o‘rtacha)',cls:BC.slice(1,21).map(h=>[0,hx(h,0),hx(h,1),hx(h,2),255]),tk:[-20,-12,-4,0,4,12,20].map(v=>[(v+20)/40*100,String(v)])};
+  const mt=$('tmode').selectedOptions[0];
+  const P={imgs,base:await buildBase(),ovr:await buildOverlay(logo),bg:buildBGT(logo,spec,'3 kunlik harorat prognozi · '+(mt?mt.textContent:'Median'))};
+  const cv2=document.createElement('canvas');cv2.width=VW;cv2.height=VH;const c=cv2.getContext('2d');
+  const total=NF*VPER,at=i=>{const sg=Math.floor(i/VPER),j=i%VPER,kB=Math.min(sg+1,NF-1),t=j<VPER-VFADE||sg===NF-1?0:(j-(VPER-VFADE)+1)/(VFADE+1);drawFrameT(c,P,sg,kB,t)};
+  const onP=p=>set('⏳ Video kodlanmoqda… '+Math.round(p*100)+'%');
+  let blob;
+  if(window.VideoEncoder&&window.VideoFrame&&typeof Mp4Muxer!=='undefined'){try{blob=await encodeMP4(c,total,at,onP)}catch(e){console.warn('WebCodecs ishlamadi, zaxira usul:',e);blob=null}}
+  if(!blob){msg.textContent='Zaxira usul: video real vaqtda yoziladi (~'+Math.round(total/VFPS)+' soniya). Sahifani yopmang.';blob=await recordVideo(c,total,at,onP)}
+  const mp4=/mp4/.test(blob.type),d=new Date(),ymd=d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate());
+  tvBlob=blob;tvFile='meteo_harorat_uzbekistan_'+ymd+(mp4?'.mp4':'.webm');
+  $('tdl').textContent='⬇️ Saqlash ('+(blob.size/1048576).toFixed(1)+' MB, '+(mp4?'MP4':'WebM')+')';$('tdl').hidden=false;
+  msg.textContent=mp4?'Tayyor. Logo va "'+CH_NAME+'" nomi sarlavhada saqlangan.':'Brauzeringiz MP4 yozmadi — WebM tayyorlandi. Haqiqiy MP4 uchun Chrome/Edge (kompyuter yoki Android) dan foydalaning.';
+ }catch(e){console.error(e);msg.textContent='Video tayyorlanmadi: '+(e&&e.message||e)}
+ set('🎬 MP4 video');tvBusy=false;if(was)startT()}
+$('tvid').onclick=exportVideoT;$('tdl').onclick=()=>{if(tvBlob)saveBlobFile(tvBlob,tvFile)};
+// Faqat statik temp.json ni tekshiradi (API ga murojaat yo‘q): 04:00/15:00 dan keyin yangisini oladi
+async function checkT(){
+ if(tBusy||Date.now()-tTry<15*60e3)return;
+ if(T&&T.slot===tLastSlot(Date.now())&&!T.stale)return;
+ tBusy=true;
+ try{const old=T?T.saved:0;await tEnsure();$('ld2').hidden=true;$('ld2').classList.remove('err');
+  if(T.saved!==old){const was=playing2;try{applyT()}catch(e){console.error(e)}if(was||!old)startT()}else statusT()}
+ catch(e){console.warn(e)}
+ tBusy=false}
+setInterval(checkT,5*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkT()});
+addEventListener('resize',()=>{if(pt2)refreshT()});
+initT();
+})();
+
+
+// bir barmoq — sahifa scrolli; xarita 2 barmoq bilan suriladi
+if(L.Browser.mobile)document.querySelectorAll('.mapw').forEach(w=>{const h=w.querySelector('.mh'),mp=w.querySelector('#map,#map2');let tm;
+ mp.addEventListener('touchstart',e=>{if(e.touches.length===1){h.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>h.classList.remove('on'),1300)}else h.classList.remove('on')},{passive:true})});
+
+// O‘zbekiston to‘liq ko‘rinishi: foydalanuvchi xaritaga tegmaguncha o‘lcham o‘zgarsa qayta moslanadi
+const UZB=[[36.9,55.6],[45.9,73.6]];
+[[map,'map'],[m2,'map2']].forEach(([m,id])=>{const el=document.getElementById(id);let touched=false;
+ const fit=()=>{if(touched)return;const z=m.getSize();if(z.x>60&&z.y>60){m.invalidateSize();m.fitBounds(UZB,{padding:[14,14],animate:false})}};
+ ['pointerdown','touchstart','wheel','keydown'].forEach(ev=>el.addEventListener(ev,()=>{touched=true},{passive:true,once:true}));
+ if(window.ResizeObserver)new ResizeObserver(fit).observe(el);
+ fit();[150,500,1200,2500].forEach(t=>setTimeout(fit,t));window.addEventListener('load',fit);window.addEventListener('resize',fit);window.addEventListener('orientationchange',()=>setTimeout(fit,300))});
+
+// ---- qidiruv (shahar, tuman, mahalla — OpenStreetMap/Nominatim) ----
+function addSearch(m,setFn,hostId){
+ const nz=t=>t.toLowerCase().replace(/[ʻʼ’‘`´]/g,"'");
+ {
+  const d=document.getElementById(hostId);d.innerHTML='<input type="search" placeholder="'+(innerWidth<520?'🔍 Qidirish…':'🔍 Shahar, tuman, mahalla…')+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><div class="srl" hidden></div>';
+  const inp=d.querySelector('input'),box=d.querySelector('.srl');let tm=null,ac=null,seq=0,cur=[];
+  const show=(items,msg)=>{cur=items;box.innerHTML='';
+   if(!items.length&&!msg){box.hidden=true;return}
+   for(const it of items){const b=document.createElement('button');b.type='button';b.innerHTML='<b></b><small></small>';b.firstChild.textContent=it.t;b.lastChild.textContent=it.s||'';b.onclick=()=>pick(it);box.appendChild(b)}
+   if(msg){const e=document.createElement('div');e.className='srm';e.textContent=msg;box.appendChild(e)}
+   const bt=d.closest('.btns');box.style.top=(inp.getBoundingClientRect().bottom-bt.getBoundingClientRect().top+4)+'px';box.hidden=false};
+  const pick=it=>{inp.value=it.t;box.hidden=true;inp.blur();setFn(it.la,it.lo,it.t,it.z||13)};
+  const local=q=>{const n=nz(q),a=[];for(const k in CITIES){if(nz(k).startsWith(n)||nz(k).includes(n))a.push({t:k,s:'Shahar / markaz',la:CITIES[k][0],lo:CITIES[k][1],z:11});if(a.length>=3)break}return a};
+  const run=async q=>{
+   const my=++seq,loc=local(q);show(loc,'Qidirilmoqda…');
+   try{if(ac)ac.abort();ac=new AbortController();
+    const u='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&countrycodes=uz&accept-language=uz-Latn,uz,en&viewbox=55.9,45.7,73.3,37.1&bounded=1&q='+encodeURIComponent(q);
+    const r=await fetch(u,{signal:ac.signal});if(!r.ok)throw new Error(r.status);const j=await r.json();if(my!==seq)return;
+    const seen=new Set(loc.map(x=>nz(x.t))),out=loc.slice();
+    for(const x of j){const a=x.address||{},t=x.name||x.display_name.split(',')[0],k=nz(t)+Math.round(x.lat*50)+Math.round(x.lon*50);if(seen.has(k))continue;seen.add(k);
+     const parts=[a.neighbourhood,a.suburb,a.quarter,a.village,a.hamlet,a.town,a.city_district,a.city,a.county,a.state].filter((v,i,ar)=>v&&v!==t&&ar.indexOf(v)===i).slice(0,3);
+     const bb=x.boundingbox,span=bb?Math.max(Math.abs(bb[1]-bb[0]),Math.abs(bb[3]-bb[2])):0;
+     out.push({t,s:parts.join(', '),la:+x.lat,lo:+x.lon,z:span>1?9:span>.2?11:14})}
+    show(out,out.length?'':'Hech narsa topilmadi')}
+   catch(e){if(e.name==='AbortError')return;show(loc,'Qidiruv ishlamadi (tarmoq)')}};
+  inp.addEventListener('input',()=>{clearTimeout(tm);const q=inp.value.trim();if(q.length<2){show([]);return}tm=setTimeout(()=>run(q),650)});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(tm);const q=inp.value.trim();if(cur.length&&!box.hidden)pick(cur[0]);else if(q.length>=2)run(q)}else if(e.key==='Escape'){box.hidden=true;inp.blur()}});
+  m.on('click',()=>{box.hidden=true});
+  document.addEventListener('pointerdown',e=>{if(!d.contains(e.target))box.hidden=true});
+  inp.addEventListener('focus',()=>{if(cur.length)box.hidden=false});
+ }}
+addSearch(map,setPoint,'srch1');addSearch(m2,setPointT,'srch2');
+
+// ---- shkala xarita ichida (pastda) ----
+function legendInMap(m,ids){const C=L.control({position:'bottomleft'});
+ C.onAdd=()=>{const d=L.DomUtil.create('div','mlegend');ids.forEach(i=>{const e=$(i);if(e)d.appendChild(e)});L.DomEvent.disableClickPropagation(d);return d};C.addTo(m)}
+legendInMap(map,['leg','lgt','lgtitle','snowbox']);legendInMap(m2,['tleg','tlgt','tlgtitle']);
 </script></body></html>
