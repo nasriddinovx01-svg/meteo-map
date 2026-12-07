@@ -31,10 +31,10 @@ small{color:var(--mut)}
 #ov .card{max-height:80vh;overflow:auto;width:min(360px,90vw)}
 #ov button{display:block;width:100%;margin-top:6px}
 .rain-number{background:transparent;border:0}
-.rain-number span{display:block;min-width:27px;padding:2px 3px;border:1px solid #24527a;border-radius:4px;background:#ffffffdf;color:#102b45;text-align:center;font:700 11px/15px system-ui,sans-serif;box-shadow:0 1px 3px #0004;white-space:nowrap}
+.rain-number span{display:block;min-width:0;padding:0;border:0;border-radius:0;background:transparent;color:#102b45;text-align:center;font:700 11px/15px system-ui,sans-serif;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff;white-space:nowrap}
 .district-label-wrap,.province-label-wrap{background:transparent;border:0;white-space:nowrap}
-.district-rain-label{display:inline-block;padding:3px 5px;border:1px solid #25394d;border-radius:4px;background:#ffffffed;color:#102b45;font:700 11px/15px system-ui,sans-serif;box-shadow:0 1px 3px #0005}
-.province-label{display:inline-block;padding:3px 6px;border:1px solid #334155;border-radius:4px;background:#ffffffdf;color:#102b45;text-align:center;font:700 12px/15px system-ui,sans-serif;box-shadow:0 1px 3px #0004}
+.district-rain-label{display:inline-block;padding:0;border:0;border-radius:0;background:transparent;color:#102b45;font:700 11px/15px system-ui,sans-serif;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff;white-space:nowrap}
+.province-label{display:inline-block;padding:0;border:0;border-radius:0;background:transparent;color:#102b45;text-align:center;font:700 12px/15px system-ui,sans-serif;line-height:1.2;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff}
 </style></head>
 <body>
 <header>
@@ -336,8 +336,9 @@ function regionPng(name) {
     fs.forEach(f=>{const b=featureBounds(f),cx=X((b.west+b.east)/2),cy=Y((b.south+b.north)/2);
       x.textAlign="center";x.textBaseline="middle";x.font=`bold 18px ${F}`;
       const t=f.properties.name, cap=f.properties.capital||f.properties.admin_center||f.properties.center_name||"";
-      const label=cap?`${t} · ${cap}`:t, tw=x.measureText(label).width+14;
-      x.fillStyle="#ffffffdf";x.strokeStyle="#263746";x.lineWidth=.8;x.beginPath();x.roundRect(cx-tw/2,cy-13,tw,26,5);x.fill();x.stroke();x.fillStyle="#17212b";x.fillText(label,cx,cy);
+      const label=cap?`${t} · ${cap}`:t;
+      x.lineJoin="round";x.lineWidth=3.5;x.strokeStyle="#fff";x.strokeText(label,cx,cy);
+      x.fillStyle="#17212b";x.fillText(label,cx,cy);
       x.beginPath();x.arc(cx,cy,3,0,Math.PI*2);x.fillStyle="#111";x.fill();
     });
   } else {
@@ -348,8 +349,8 @@ function regionPng(name) {
       x.font=`bold 13px ${F}`;const tw=x.measureText(txt).width+12, dx=(i%2?1:-1)*(tw/2+8),dy=(i%3-1)*17;
       const lx=Math.max(m+tw/2,Math.min(w-m-tw/2,px+dx)),ly=Math.max(top+12,Math.min(h-bot-12,py+dy));
       x.strokeStyle="#526575";x.lineWidth=.8;x.beginPath();x.moveTo(px,py);x.lineTo(lx,ly);x.stroke();
-      x.fillStyle="#ffffffed";x.strokeStyle="#526575";x.beginPath();x.roundRect(lx-tw/2,ly-10,tw,20,4);x.fill();x.stroke();
-      x.textAlign="center";x.textBaseline="middle";x.fillStyle="#142638";x.fillText(txt,lx,ly);
+      x.textAlign="center";x.textBaseline="middle";x.lineJoin="round";x.lineWidth=3.5;x.strokeStyle="#fff";x.strokeText(txt,lx,ly);
+      x.fillStyle="#142638";x.fillText(txt,lx,ly);
     });
   }
   x.textAlign="left";x.textBaseline="alphabetic";x.fillStyle="#111";x.font=`bold 29px ${F}`;x.fillText(name||"O'ZBEKISTON",m,48);
