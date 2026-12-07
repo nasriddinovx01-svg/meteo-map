@@ -55,7 +55,7 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18, attr
 let mk = null, grid = null, last = null, regions = null, districts = [], curRegion = null, rl = null, pngs = null;
 
 // skript yaratgan katak (OpenWeather bilan) — bo'lmasa sahifa baribir ishlaydi
-fetch("rain7d_latest.json").then(r => r.ok ? r.json() : null).then(j => grid = j).catch(() => {});
+fetch("rain7d_latest.json").then(r => r.ok ? r.json() : null).then(j => { grid = j; drawVals(); }).catch(() => {});
 
 map.on("click", e => { $("res").style.display = "none"; pick(e.latlng.lat, e.latlng.lng); });
 $("go").onclick = search;
@@ -160,8 +160,29 @@ fetch("uz_regions.geojson").then(r => r.json()).then(j => {
   }).addTo(map);
 }).catch(() => {});
 fetch("png/index.json").then(r => r.ok ? r.json() : null).then(j => pngs = j).catch(() => {});
-fetch("uz_districts.json").then(r => r.json()).then(j => districts = j).catch(() => {});
+fetch("uz_districts.json").then(r => r.json()).then(j => { districts = j; drawVals(); }).catch(() => {});
 $("uz").onclick = () => { curRegion = null; if (rl) map.fitBounds(rl.getBounds()); else map.setView([41.31, 64.5], 6); };
+
+// ---- Xaritada tuman markazlari qiymati (rangli doira) va shkala ----
+let dl = null;
+function drawVals() {
+  if (dl || !grid || !districts.length) return;
+  const ds = districts.map(d => ({...d, v: gv(d.lat, d.lon)})).filter(d => d.v != null);
+  if (!ds.length) return;
+  const vs = ds.map(d => d.v), mn = Math.min(...vs), mx = Math.max(...vs);
+  const col = v => `hsl(210,85%,${92 - 55 * (v - mn) / Math.max(mx - mn, 1)}%)`;
+  dl = L.layerGroup(ds.map(d => L.circleMarker([d.lat, d.lon], {radius: 7, color: "#124", weight: 1, fillColor: col(d.v), fillOpacity: .95})
+    .bindTooltip(`${d.n}: ${d.v.toFixed(1)} mm`)
+    .on("click", e => { L.DomEvent.stopPropagation(e); pick(d.lat, d.lon, d.n); }))).addTo(map);
+  const lg = L.control({position: "bottomleft"});
+  lg.onAdd = () => {
+    const el = L.DomUtil.create("div");
+    el.style.cssText = "background:var(--card);color:var(--fg);padding:6px 8px;border-radius:8px;font-size:12px";
+    el.innerHTML = `7 kunlik yog'in, mm<div style="height:10px;width:140px;margin:4px 0;border-radius:4px;background:linear-gradient(90deg,${col(mn)},${col(mx)})"></div><div style="display:flex;justify-content:space-between"><span>${mn.toFixed(0)}</span><span>${mx.toFixed(0)}</span></div>`;
+    return el;
+  };
+  lg.addTo(map);
+}
 
 // ---- PNG: hudud tanlash oynasi ----
 $("pngb").onclick = () => {
