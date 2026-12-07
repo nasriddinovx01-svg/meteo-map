@@ -113,6 +113,22 @@ try:
 except Exception as e:
     print("GADM ishlamadi:", e, "-> geoBoundaries"); items = from_gb()
 
+def fix_names(items):
+    """Manbadagi ma'lum xato: Pastdarg'om va Payariq nomlari almashgan (Pastdarg'om janubda bo'lishi kerak)."""
+    idx = {}
+    for i, (g, n, k) in enumerate(items):
+        t = re.sub(r"[^a-z]", "", n.lower())
+        if k == "Samarqand" and t in ("pastdargom", "payariq"):
+            idx[t] = i
+    if len(idx) == 2:
+        a, b = idx["pastdargom"], idx["payariq"]
+        if items[a][0].centroid.y > items[b][0].centroid.y:
+            (ga, na, ka), (gb, nb, kb) = items[a], items[b]
+            items[a], items[b] = (ga, nb, ka), (gb, na, kb)
+            print("Pastdarg'om/Payariq nomlari almashtirildi")
+
+
+fix_names(items)
 regions = []
 for short, full, city, lat, lon in REF:
     gs = [g for g, _, k in items if k == short]
@@ -136,5 +152,5 @@ os.makedirs("data", exist_ok=True)
 for fn, feats in (("data/regions.json", regions), ("data/districts.json", districts)):
     with open(fn, "w", encoding="utf-8") as fh:
         json.dump({"type": "FeatureCollection", "features": feats}, fh, ensure_ascii=False, separators=(",", ":"))
-open("data/geo_v2.txt", "w").write("ok")
+open("data/geo_v3.txt", "w").write("ok")
 print("viloyat:", len(regions), "tuman:", len(districts))
