@@ -1,0 +1,44 @@
+name: update-rain
+
+on:
+  schedule:
+    - cron: "20 */6 * * *"   # har 6 soatda
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-rain
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r scripts/requirements.txt
+
+      # chegaralar va tumanlar (xato bo'lsa eski fayllar qoladi)
+      - name: Geodata
+        continue-on-error: true
+        run: python scripts/build_geodata.py
+
+      - name: Yog'in katagi
+        env:
+          OPENWEATHER_KEY: ${{ secrets.OPENWEATHER_KEY }}
+        run: python scripts/multimodel_rain.py
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -f scripts/rain7d_latest.json scripts/uz_regions.geojson scripts/uz_districts.json
+          git commit -m "update rain data" || echo "o'zgarish yo'q"
+          git pull --rebase
+          git push
