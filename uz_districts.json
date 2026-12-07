@@ -1,0 +1,1082 @@
+[
+{
+"n": "Andijon sh.",
+"r": "Andijon viloyati",
+"lat": 40.78,
+"lon": 72.34
+},
+{
+"n": "Andijon",
+"r": "Andijon viloyati",
+"lat": 40.72,
+"lon": 72.35
+},
+{
+"n": "Asaka",
+"r": "Andijon viloyati",
+"lat": 40.64,
+"lon": 72.24
+},
+{
+"n": "Baliqchi",
+"r": "Andijon viloyati",
+"lat": 40.87,
+"lon": 72.0
+},
+{
+"n": "Bo'z",
+"r": "Andijon viloyati",
+"lat": 40.67,
+"lon": 72.07
+},
+{
+"n": "Buloqboshi",
+"r": "Andijon viloyati",
+"lat": 40.62,
+"lon": 72.5
+},
+{
+"n": "Jalaquduq",
+"r": "Andijon viloyati",
+"lat": 40.72,
+"lon": 72.68
+},
+{
+"n": "Izboskan",
+"r": "Andijon viloyati",
+"lat": 40.88,
+"lon": 72.22
+},
+{
+"n": "Qo'rg'ontepa",
+"r": "Andijon viloyati",
+"lat": 40.73,
+"lon": 72.77
+},
+{
+"n": "Marhamat",
+"r": "Andijon viloyati",
+"lat": 40.5,
+"lon": 72.32
+},
+{
+"n": "Oltinko'l",
+"r": "Andijon viloyati",
+"lat": 40.81,
+"lon": 72.17
+},
+{
+"n": "Paxtaobod",
+"r": "Andijon viloyati",
+"lat": 40.93,
+"lon": 72.49
+},
+{
+"n": "Ulug'nor",
+"r": "Andijon viloyati",
+"lat": 40.59,
+"lon": 72.45
+},
+{
+"n": "Xo'jaobod",
+"r": "Andijon viloyati",
+"lat": 40.67,
+"lon": 72.56
+},
+{
+"n": "Shahrixon",
+"r": "Andijon viloyati",
+"lat": 40.71,
+"lon": 72.05
+},
+{
+"n": "Buxoro sh.",
+"r": "Buxoro viloyati",
+"lat": 39.77,
+"lon": 64.43
+},
+{
+"n": "Olot",
+"r": "Buxoro viloyati",
+"lat": 39.42,
+"lon": 63.8
+},
+{
+"n": "Buxoro",
+"r": "Buxoro viloyati",
+"lat": 39.8,
+"lon": 64.5
+},
+{
+"n": "G'ijduvon",
+"r": "Buxoro viloyati",
+"lat": 40.1,
+"lon": 64.68
+},
+{
+"n": "Jondor",
+"r": "Buxoro viloyati",
+"lat": 39.73,
+"lon": 64.15
+},
+{
+"n": "Kogon",
+"r": "Buxoro viloyati",
+"lat": 39.72,
+"lon": 64.55
+},
+{
+"n": "Qorako'l",
+"r": "Buxoro viloyati",
+"lat": 39.5,
+"lon": 63.85
+},
+{
+"n": "Qorovulbozor",
+"r": "Buxoro viloyati",
+"lat": 39.5,
+"lon": 64.8
+},
+{
+"n": "Peshku",
+"r": "Buxoro viloyati",
+"lat": 40.0,
+"lon": 64.2
+},
+{
+"n": "Romitan",
+"r": "Buxoro viloyati",
+"lat": 39.93,
+"lon": 64.38
+},
+{
+"n": "Shofirkon",
+"r": "Buxoro viloyati",
+"lat": 40.12,
+"lon": 64.5
+},
+{
+"n": "Vobkent",
+"r": "Buxoro viloyati",
+"lat": 40.03,
+"lon": 64.52
+},
+{
+"n": "Farg'ona sh.",
+"r": "Farg'ona viloyati",
+"lat": 40.38,
+"lon": 71.78
+},
+{
+"n": "Marg'ilon",
+"r": "Farg'ona viloyati",
+"lat": 40.47,
+"lon": 71.72
+},
+{
+"n": "Qo'qon",
+"r": "Farg'ona viloyati",
+"lat": 40.53,
+"lon": 70.94
+},
+{
+"n": "Quvasoy",
+"r": "Farg'ona viloyati",
+"lat": 40.3,
+"lon": 71.98
+},
+{
+"n": "Beshariq",
+"r": "Farg'ona viloyati",
+"lat": 40.43,
+"lon": 70.6
+},
+{
+"n": "Bog'dod",
+"r": "Farg'ona viloyati",
+"lat": 40.47,
+"lon": 71.22
+},
+{
+"n": "Buvayda",
+"r": "Farg'ona viloyati",
+"lat": 40.62,
+"lon": 71.73
+},
+{
+"n": "Dang'ara",
+"r": "Farg'ona viloyati",
+"lat": 40.58,
+"lon": 70.88
+},
+{
+"n": "Furqat",
+"r": "Farg'ona viloyati",
+"lat": 40.52,
+"lon": 70.57
+},
+{
+"n": "Oltiariq",
+"r": "Farg'ona viloyati",
+"lat": 40.4,
+"lon": 71.47
+},
+{
+"n": "O'zbekiston",
+"r": "Farg'ona viloyati",
+"lat": 40.2,
+"lon": 71.4
+},
+{
+"n": "Qo'shtepa",
+"r": "Farg'ona viloyati",
+"lat": 40.53,
+"lon": 71.57
+},
+{
+"n": "Rishton",
+"r": "Farg'ona viloyati",
+"lat": 40.36,
+"lon": 71.28
+},
+{
+"n": "So'x",
+"r": "Farg'ona viloyati",
+"lat": 39.95,
+"lon": 71.13
+},
+{
+"n": "Toshloq",
+"r": "Farg'ona viloyati",
+"lat": 40.58,
+"lon": 71.38
+},
+{
+"n": "Uchko'prik",
+"r": "Farg'ona viloyati",
+"lat": 40.53,
+"lon": 71.05
+},
+{
+"n": "Yozyovon",
+"r": "Farg'ona viloyati",
+"lat": 40.65,
+"lon": 71.6
+},
+{
+"n": "Farg'ona",
+"r": "Farg'ona viloyati",
+"lat": 40.4,
+"lon": 71.8
+},
+{
+"n": "Namangan sh.",
+"r": "Namangan viloyati",
+"lat": 41.0,
+"lon": 71.67
+},
+{
+"n": "Chortoq",
+"r": "Namangan viloyati",
+"lat": 41.07,
+"lon": 71.82
+},
+{
+"n": "Chust",
+"r": "Namangan viloyati",
+"lat": 41.0,
+"lon": 71.24
+},
+{
+"n": "Kosonsoy",
+"r": "Namangan viloyati",
+"lat": 41.25,
+"lon": 71.55
+},
+{
+"n": "Mingbuloq",
+"r": "Namangan viloyati",
+"lat": 40.8,
+"lon": 71.6
+},
+{
+"n": "Namangan",
+"r": "Namangan viloyati",
+"lat": 41.0,
+"lon": 71.6
+},
+{
+"n": "Norin",
+"r": "Namangan viloyati",
+"lat": 41.05,
+"lon": 71.78
+},
+{
+"n": "Pop",
+"r": "Namangan viloyati",
+"lat": 40.87,
+"lon": 71.11
+},
+{
+"n": "To'raqo'rg'on",
+"r": "Namangan viloyati",
+"lat": 41.0,
+"lon": 71.52
+},
+{
+"n": "Uchqo'rg'on",
+"r": "Namangan viloyati",
+"lat": 41.11,
+"lon": 72.08
+},
+{
+"n": "Uychi",
+"r": "Namangan viloyati",
+"lat": 41.08,
+"lon": 71.93
+},
+{
+"n": "Yangiqo'rg'on",
+"r": "Namangan viloyati",
+"lat": 41.2,
+"lon": 71.72
+},
+{
+"n": "Samarqand sh.",
+"r": "Samarqand viloyati",
+"lat": 39.65,
+"lon": 66.96
+},
+{
+"n": "Bulung'ur",
+"r": "Samarqand viloyati",
+"lat": 39.76,
+"lon": 67.27
+},
+{
+"n": "Ishtixon",
+"r": "Samarqand viloyati",
+"lat": 39.97,
+"lon": 66.49
+},
+{
+"n": "Jomboy",
+"r": "Samarqand viloyati",
+"lat": 39.7,
+"lon": 67.1
+},
+{
+"n": "Kattaqo'rg'on",
+"r": "Samarqand viloyati",
+"lat": 39.9,
+"lon": 66.26
+},
+{
+"n": "Narpay",
+"r": "Samarqand viloyati",
+"lat": 39.82,
+"lon": 65.9
+},
+{
+"n": "Nurobod",
+"r": "Samarqand viloyati",
+"lat": 39.65,
+"lon": 66.48
+},
+{
+"n": "Oqdaryo",
+"r": "Samarqand viloyati",
+"lat": 39.95,
+"lon": 66.55
+},
+{
+"n": "Paxtachi",
+"r": "Samarqand viloyati",
+"lat": 40.3,
+"lon": 66.4
+},
+{
+"n": "Payariq",
+"r": "Samarqand viloyati",
+"lat": 39.93,
+"lon": 66.9
+},
+{
+"n": "Pastdarg'om",
+"r": "Samarqand viloyati",
+"lat": 39.53,
+"lon": 66.97
+},
+{
+"n": "Qo'shrabot",
+"r": "Samarqand viloyati",
+"lat": 39.5,
+"lon": 66.7
+},
+{
+"n": "Samarqand",
+"r": "Samarqand viloyati",
+"lat": 39.7,
+"lon": 66.9
+},
+{
+"n": "Toyloq",
+"r": "Samarqand viloyati",
+"lat": 39.83,
+"lon": 67.0
+},
+{
+"n": "Urgut",
+"r": "Samarqand viloyati",
+"lat": 39.4,
+"lon": 67.25
+},
+{
+"n": "Qarshi",
+"r": "Qashqadaryo viloyati",
+"lat": 38.86,
+"lon": 65.79
+},
+{
+"n": "Shahrisabz",
+"r": "Qashqadaryo viloyati",
+"lat": 39.06,
+"lon": 66.83
+},
+{
+"n": "Chiroqchi",
+"r": "Qashqadaryo viloyati",
+"lat": 39.03,
+"lon": 66.57
+},
+{
+"n": "Dehqonobod",
+"r": "Qashqadaryo viloyati",
+"lat": 38.35,
+"lon": 66.5
+},
+{
+"n": "G'uzor",
+"r": "Qashqadaryo viloyati",
+"lat": 38.62,
+"lon": 66.25
+},
+{
+"n": "Qamashi",
+"r": "Qashqadaryo viloyati",
+"lat": 38.83,
+"lon": 66.46
+},
+{
+"n": "Qarshi tumani",
+"r": "Qashqadaryo viloyati",
+"lat": 38.9,
+"lon": 65.7
+},
+{
+"n": "Kasbi",
+"r": "Qashqadaryo viloyati",
+"lat": 38.97,
+"lon": 65.5
+},
+{
+"n": "Kitob",
+"r": "Qashqadaryo viloyati",
+"lat": 39.12,
+"lon": 66.88
+},
+{
+"n": "Koson",
+"r": "Qashqadaryo viloyati",
+"lat": 39.03,
+"lon": 65.58
+},
+{
+"n": "Mirishkor",
+"r": "Qashqadaryo viloyati",
+"lat": 38.7,
+"lon": 65.4
+},
+{
+"n": "Muborak",
+"r": "Qashqadaryo viloyati",
+"lat": 39.25,
+"lon": 65.15
+},
+{
+"n": "Nishon",
+"r": "Qashqadaryo viloyati",
+"lat": 38.6,
+"lon": 65.7
+},
+{
+"n": "Yakkabog'",
+"r": "Qashqadaryo viloyati",
+"lat": 38.97,
+"lon": 66.69
+},
+{
+"n": "Termiz",
+"r": "Surxondaryo viloyati",
+"lat": 37.22,
+"lon": 67.28
+},
+{
+"n": "Angor",
+"r": "Surxondaryo viloyati",
+"lat": 37.4,
+"lon": 67.2
+},
+{
+"n": "Bandixon",
+"r": "Surxondaryo viloyati",
+"lat": 37.6,
+"lon": 67.8
+},
+{
+"n": "Boysun",
+"r": "Surxondaryo viloyati",
+"lat": 38.2,
+"lon": 67.2
+},
+{
+"n": "Denov",
+"r": "Surxondaryo viloyati",
+"lat": 38.27,
+"lon": 67.9
+},
+{
+"n": "Jarqo'rg'on",
+"r": "Surxondaryo viloyati",
+"lat": 37.5,
+"lon": 67.4
+},
+{
+"n": "Qiziriq",
+"r": "Surxondaryo viloyati",
+"lat": 37.6,
+"lon": 67.1
+},
+{
+"n": "Qumqo'rg'on",
+"r": "Surxondaryo viloyati",
+"lat": 37.83,
+"lon": 67.6
+},
+{
+"n": "Muzrabot",
+"r": "Surxondaryo viloyati",
+"lat": 37.5,
+"lon": 67.0
+},
+{
+"n": "Oltinsoy",
+"r": "Surxondaryo viloyati",
+"lat": 38.0,
+"lon": 67.7
+},
+{
+"n": "Sariosiyo",
+"r": "Surxondaryo viloyati",
+"lat": 38.4,
+"lon": 67.9
+},
+{
+"n": "Sherobod",
+"r": "Surxondaryo viloyati",
+"lat": 37.67,
+"lon": 67.0
+},
+{
+"n": "Sho'rchi",
+"r": "Surxondaryo viloyati",
+"lat": 38.0,
+"lon": 67.8
+},
+{
+"n": "Uzun",
+"r": "Surxondaryo viloyati",
+"lat": 38.0,
+"lon": 67.95
+},
+{
+"n": "Jizzax",
+"r": "Jizzax viloyati",
+"lat": 40.12,
+"lon": 67.84
+},
+{
+"n": "Arnasoy",
+"r": "Jizzax viloyati",
+"lat": 40.45,
+"lon": 67.2
+},
+{
+"n": "Baxmal",
+"r": "Jizzax viloyati",
+"lat": 39.7,
+"lon": 68.0
+},
+{
+"n": "Do'stlik",
+"r": "Jizzax viloyati",
+"lat": 40.52,
+"lon": 68.03
+},
+{
+"n": "Forish",
+"r": "Jizzax viloyati",
+"lat": 40.4,
+"lon": 66.9
+},
+{
+"n": "G'allaorol",
+"r": "Jizzax viloyati",
+"lat": 40.03,
+"lon": 67.6
+},
+{
+"n": "Sharof Rashidov",
+"r": "Jizzax viloyati",
+"lat": 40.1,
+"lon": 67.5
+},
+{
+"n": "Mirzacho'l",
+"r": "Jizzax viloyati",
+"lat": 40.4,
+"lon": 68.2
+},
+{
+"n": "Paxtakor",
+"r": "Jizzax viloyati",
+"lat": 40.3,
+"lon": 67.95
+},
+{
+"n": "Yangiobod",
+"r": "Jizzax viloyati",
+"lat": 39.95,
+"lon": 68.35
+},
+{
+"n": "Zomin",
+"r": "Jizzax viloyati",
+"lat": 39.96,
+"lon": 68.4
+},
+{
+"n": "Zafarobod",
+"r": "Jizzax viloyati",
+"lat": 40.5,
+"lon": 67.9
+},
+{
+"n": "Zarbdor",
+"r": "Jizzax viloyati",
+"lat": 40.1,
+"lon": 68.2
+},
+{
+"n": "Guliston",
+"r": "Sirdaryo viloyati",
+"lat": 40.49,
+"lon": 68.78
+},
+{
+"n": "Boyovut",
+"r": "Sirdaryo viloyati",
+"lat": 40.2,
+"lon": 68.5
+},
+{
+"n": "Sardoba",
+"r": "Sirdaryo viloyati",
+"lat": 40.37,
+"lon": 68.3
+},
+{
+"n": "Mirzaobod",
+"r": "Sirdaryo viloyati",
+"lat": 40.65,
+"lon": 68.7
+},
+{
+"n": "Oqoltin",
+"r": "Sirdaryo viloyati",
+"lat": 40.55,
+"lon": 68.6
+},
+{
+"n": "Sayxunobod",
+"r": "Sirdaryo viloyati",
+"lat": 40.88,
+"lon": 68.8
+},
+{
+"n": "Sirdaryo",
+"r": "Sirdaryo viloyati",
+"lat": 40.84,
+"lon": 68.66
+},
+{
+"n": "Xovos",
+"r": "Sirdaryo viloyati",
+"lat": 40.2,
+"lon": 69.0
+},
+{
+"n": "Shirin",
+"r": "Sirdaryo viloyati",
+"lat": 40.22,
+"lon": 69.12
+},
+{
+"n": "Yangiyer",
+"r": "Sirdaryo viloyati",
+"lat": 40.27,
+"lon": 68.82
+},
+{
+"n": "Navoiy",
+"r": "Navoiy viloyati",
+"lat": 40.1,
+"lon": 65.37
+},
+{
+"n": "Zarafshon",
+"r": "Navoiy viloyati",
+"lat": 41.57,
+"lon": 64.2
+},
+{
+"n": "Karmana",
+"r": "Navoiy viloyati",
+"lat": 40.13,
+"lon": 65.3
+},
+{
+"n": "Konimex",
+"r": "Navoiy viloyati",
+"lat": 40.3,
+"lon": 65.17
+},
+{
+"n": "Navbahor",
+"r": "Navoiy viloyati",
+"lat": 40.2,
+"lon": 65.2
+},
+{
+"n": "Nurota",
+"r": "Navoiy viloyati",
+"lat": 40.56,
+"lon": 65.69
+},
+{
+"n": "Qiziltepa",
+"r": "Navoiy viloyati",
+"lat": 40.03,
+"lon": 64.85
+},
+{
+"n": "Tomdi",
+"r": "Navoiy viloyati",
+"lat": 41.7,
+"lon": 64.6
+},
+{
+"n": "Uchquduq",
+"r": "Navoiy viloyati",
+"lat": 42.15,
+"lon": 63.55
+},
+{
+"n": "Xatirchi",
+"r": "Navoiy viloyati",
+"lat": 40.0,
+"lon": 65.9
+},
+{
+"n": "Urganch",
+"r": "Xorazm viloyati",
+"lat": 41.55,
+"lon": 60.63
+},
+{
+"n": "Bog'ot",
+"r": "Xorazm viloyati",
+"lat": 41.35,
+"lon": 60.82
+},
+{
+"n": "Gurlan",
+"r": "Xorazm viloyati",
+"lat": 41.85,
+"lon": 60.4
+},
+{
+"n": "Qo'shko'pir",
+"r": "Xorazm viloyati",
+"lat": 41.53,
+"lon": 60.35
+},
+{
+"n": "Shovot",
+"r": "Xorazm viloyati",
+"lat": 41.65,
+"lon": 60.3
+},
+{
+"n": "Urganch tumani",
+"r": "Xorazm viloyati",
+"lat": 41.5,
+"lon": 60.6
+},
+{
+"n": "Xazorasp",
+"r": "Xorazm viloyati",
+"lat": 41.32,
+"lon": 61.07
+},
+{
+"n": "Xiva",
+"r": "Xorazm viloyati",
+"lat": 41.38,
+"lon": 60.36
+},
+{
+"n": "Xonqa",
+"r": "Xorazm viloyati",
+"lat": 41.47,
+"lon": 60.77
+},
+{
+"n": "Yangiariq",
+"r": "Xorazm viloyati",
+"lat": 41.38,
+"lon": 60.57
+},
+{
+"n": "Yangibozor",
+"r": "Xorazm viloyati",
+"lat": 41.7,
+"lon": 60.6
+},
+{
+"n": "Nukus",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 42.46,
+"lon": 59.61
+},
+{
+"n": "Amudaryo",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 42.0,
+"lon": 60.0
+},
+{
+"n": "Beruniy",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 41.69,
+"lon": 60.75
+},
+{
+"n": "Bo'zatov",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 43.2,
+"lon": 59.0
+},
+{
+"n": "Chimboy",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 42.93,
+"lon": 59.77
+},
+{
+"n": "Ellikqal'a",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 41.8,
+"lon": 61.0
+},
+{
+"n": "Kegeyli",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 42.78,
+"lon": 59.6
+},
+{
+"n": "Qanliko'l",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 42.5,
+"lon": 60.1
+},
+{
+"n": "Qo'ng'irot",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 43.07,
+"lon": 58.9
+},
+{
+"n": "Qorao'zak",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 43.0,
+"lon": 60.0
+},
+{
+"n": "Shumanay",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 42.65,
+"lon": 58.9
+},
+{
+"n": "Taxiatosh",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 42.3,
+"lon": 59.6
+},
+{
+"n": "Taxtako'pir",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 43.0,
+"lon": 60.2
+},
+{
+"n": "To'rtko'l",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 41.55,
+"lon": 61.0
+},
+{
+"n": "Xo'jayli",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 42.4,
+"lon": 59.45
+},
+{
+"n": "Mo'ynoq",
+"r": "Qoraqalpog'iston Respublikasi",
+"lat": 43.77,
+"lon": 59.02
+},
+{
+"n": "Toshkent",
+"r": "Toshkent shahri",
+"lat": 41.31,
+"lon": 69.28
+},
+{
+"n": "Nurafshon",
+"r": "Toshkent viloyati",
+"lat": 41.04,
+"lon": 69.36
+},
+{
+"n": "Angren",
+"r": "Toshkent viloyati",
+"lat": 41.02,
+"lon": 70.14
+},
+{
+"n": "Bekobod",
+"r": "Toshkent viloyati",
+"lat": 40.22,
+"lon": 69.27
+},
+{
+"n": "Bo'stonliq",
+"r": "Toshkent viloyati",
+"lat": 41.55,
+"lon": 69.77
+},
+{
+"n": "Bo'ka",
+"r": "Toshkent viloyati",
+"lat": 40.8,
+"lon": 69.2
+},
+{
+"n": "Chinoz",
+"r": "Toshkent viloyati",
+"lat": 40.94,
+"lon": 68.77
+},
+{
+"n": "Qibray",
+"r": "Toshkent viloyati",
+"lat": 41.4,
+"lon": 69.45
+},
+{
+"n": "Ohangaron",
+"r": "Toshkent viloyati",
+"lat": 40.9,
+"lon": 69.64
+},
+{
+"n": "Oqqo'rg'on",
+"r": "Toshkent viloyati",
+"lat": 40.88,
+"lon": 69.04
+},
+{
+"n": "Parkent",
+"r": "Toshkent viloyati",
+"lat": 41.29,
+"lon": 69.67
+},
+{
+"n": "Piskent",
+"r": "Toshkent viloyati",
+"lat": 40.9,
+"lon": 69.35
+},
+{
+"n": "Quyi Chirchiq",
+"r": "Toshkent viloyati",
+"lat": 41.0,
+"lon": 69.3
+},
+{
+"n": "O'rta Chirchiq",
+"r": "Toshkent viloyati",
+"lat": 41.1,
+"lon": 69.2
+},
+{
+"n": "Yangiyo'l",
+"r": "Toshkent viloyati",
+"lat": 41.11,
+"lon": 69.05
+},
+{
+"n": "Zangiota",
+"r": "Toshkent viloyati",
+"lat": 41.2,
+"lon": 69.1
+},
+{
+"n": "Yuqori Chirchiq",
+"r": "Toshkent viloyati",
+"lat": 41.3,
+"lon": 69.5
+},
+{
+"n": "Olmaliq",
+"r": "Toshkent viloyati",
+"lat": 40.85,
+"lon": 69.6
+},
+{
+"n": "Chirchiq",
+"r": "Toshkent viloyati",
+"lat": 41.47,
+"lon": 69.58
+},
+{
+"n": "Toshkent tumani",
+"r": "Toshkent viloyati",
+"lat": 41.25,
+"lon": 69.35
+}
+]
