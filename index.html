@@ -52,12 +52,10 @@ const N = {ecmwf_ifs025: "ECMWF", icon_seamless: "ICON", gfs_seamless: "GFS", ge
 const $ = id => document.getElementById(id);
 const map = L.map("map").setView([41.31, 69.24], 7);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18, attribution: "© OpenStreetMap"}).addTo(map);
-const st = {};
-const chk = (n, r) => { st[n] = r.ok ? "OK" : "HTTP " + r.status; return r; };
 let mk = null, grid = null, last = null, regions = null, districts = [], curRegion = null, rl = null, pngs = null;
 
 // skript yaratgan katak (OpenWeather bilan) — bo'lmasa sahifa baribir ishlaydi
-fetch("rain7d_latest.json").then(r => chk("rain7d_latest.json", r).ok ? r.json() : null).then(j => { grid = j; drawVals(); }).catch(() => {});
+fetch("rain7d_latest.json").then(r => r.ok ? r.json() : null).then(j => { grid = j; drawVals(); }).catch(() => {});
 
 map.on("click", e => { $("res").style.display = "none"; pick(e.latlng.lat, e.latlng.lng); });
 $("go").onclick = search;
@@ -147,7 +145,7 @@ function render(lat, lon, nm, d) {
 }
 
 // ---- Viloyat chegaralari: bosilsa yaqinlashadi, yaqinlashgan viloyatda bosilsa nuqta tanlanadi ----
-fetch("uz_regions.geojson").then(r => chk("uz_regions.geojson", r).ok ? r.json() : Promise.reject()).then(j => {
+fetch("uz_regions.geojson").then(r => r.json()).then(j => {
   regions = j;
   rl = L.geoJSON(j, {
     style: {color: "#1e6fd9", weight: 1.5, fillOpacity: .04},
@@ -160,70 +158,36 @@ fetch("uz_regions.geojson").then(r => chk("uz_regions.geojson", r).ok ? r.json()
       });
     }
   }).addTo(map);
-  if (fl) fl.redraw();
 }).catch(() => {});
 fetch("png/index.json").then(r => r.ok ? r.json() : null).then(j => pngs = j).catch(() => {});
-fetch("uz_districts.json").then(r => chk("uz_districts.json", r).ok ? r.json() : Promise.reject()).then(j => { districts = j; drawVals(); }).catch(() => {});
+fetch("uz_districts.json").then(r => r.json()).then(j => { districts = j; drawVals(); }).catch(() => {});
 $("uz").onclick = () => { curRegion = null; if (rl) map.fitBounds(rl.getBounds()); else map.setView([41.31, 64.5], 6); };
 
 // ---- Xaritada tuman markazlari qiymati (rangli doira) va shkala ----
-// ---- Shkala (mm): 0 | 1 | 3 | 5 | 10 | 15 | 20 | 30 | 40 | 50 | 70 | >70 ----
-const BINS = [0, 1, 3, 5, 10, 15, 20, 30, 40, 50, 70];
-const COLS = ["#ffffff", "#e5f3d6", "#c3e8ac", "#98d78d", "#66c27e", "#2ba55f", "#29a8b0", "#2a8ccf", "#2155a8", "#162d70", "#0a0b2e"];
-const colv = v => { let i = 0; while (i + 1 < BINS.length && v >= BINS[i + 1]) i++; return COLS[i]; };
-
-// Katak maydoni: har bir piksel bilinear interpolyatsiya, viloyatlar bo'yicha qirqilgan
-const FieldLayer = L.GridLayer.extend({
-  createTile(c) {
-    const t = L.DomUtil.create("canvas", "leaflet-tile"), s = this.getTileSize();
-    t.width = s.x; t.height = s.y;
-    if (!grid) return t;
-    const x = t.getContext("2d"), z = c.z, ox = c.x * s.x, oy = c.y * s.y;
-    if (regions) {
-      x.beginPath();
-      regions.features.forEach(f => { const g = f.geometry; (g.type === "Polygon" ? [g.coordinates] : g.coordinates).forEach(pl => pl.forEach(r => {
-        r.forEach(([lo, la], i) => { const q = map.project([la, lo], z); i ? x.lineTo(q.x - ox, q.y - oy) : x.moveTo(q.x - ox, q.y - oy); });
-        x.closePath(); })); });
-      x.clip("evenodd");
-    }
-    const k = z >= 9 ? 2 : 4;
-    for (let py = 0; py < s.y; py += k) for (let px = 0; px < s.x; px += k) {
-      const ll = map.unproject([ox + px + k / 2, oy + py + k / 2], z), v = gv(ll.lat, ll.lng);
-      if (v == null || !isFinite(v)) continue;
-      x.fillStyle = colv(v); x.fillRect(px, py, k, k);
-    }
-    return t;
-  }
-});
-
-let fl = null, lgc = null, dl = null;
+let dl = null;
 function drawVals() {
-  if (!grid) return;
-  if (!fl) {
-    fl = new FieldLayer({opacity: .85, zIndex: 5}).addTo(map);
-    lgc = L.control({position: "bottomleft"});
-    lgc.onAdd = () => {
-      const el = L.DomUtil.create("div");
-      el.style.cssText = "background:var(--card);color:var(--fg);padding:6px 8px;border-radius:8px;font-size:10px;line-height:1.2";
-      el.innerHTML = `<div style="font-size:12px;margin-bottom:3px">7 kunlik yog'in, mm</div><div style="display:flex">` +
-        COLS.map((c, i) => `<div style="width:22px"><div style="height:10px;background:${c};border:1px solid #8886"></div><div>${i == COLS.length - 1 ? BINS[i] + "+" : BINS[i]}</div></div>`).join("") + `</div>`;
-      return el;
-    };
-    lgc.addTo(map);
-  }
-  if (fl) fl.redraw();
-  if (districts.length && !dl) {   // tuman markazlari: kichik nuqta, bosilsa ma'lumot
-    const ds = districts.map(d => ({...d, v: gv(d.lat, d.lon)})).filter(d => d.v != null);
-    dl = L.layerGroup(ds.map(d => L.circleMarker([d.lat, d.lon], {radius: 3.5, color: "#fff", weight: 1, fillColor: "#111", fillOpacity: 1})
-      .bindTooltip(`${d.n}: ${d.v.toFixed(1)} mm`)
-      .on("click", e => { L.DomEvent.stopPropagation(e); pick(d.lat, d.lon, d.n); }))).addTo(map);
-  }
+  if (dl || !grid || !districts.length) return;
+  const ds = districts.map(d => ({...d, v: gv(d.lat, d.lon)})).filter(d => d.v != null);
+  if (!ds.length) return;
+  const vs = ds.map(d => d.v), mn = Math.min(...vs), mx = Math.max(...vs);
+  const col = v => `hsl(210,85%,${92 - 55 * (v - mn) / Math.max(mx - mn, 1)}%)`;
+  dl = L.layerGroup(ds.map(d => L.circleMarker([d.lat, d.lon], {radius: 7, color: "#124", weight: 1, fillColor: col(d.v), fillOpacity: .95})
+    .bindTooltip(`${d.n}: ${d.v.toFixed(1)} mm`)
+    .on("click", e => { L.DomEvent.stopPropagation(e); pick(d.lat, d.lon, d.n); }))).addTo(map);
+  const lg = L.control({position: "bottomleft"});
+  lg.onAdd = () => {
+    const el = L.DomUtil.create("div");
+    el.style.cssText = "background:var(--card);color:var(--fg);padding:6px 8px;border-radius:8px;font-size:12px";
+    el.innerHTML = `7 kunlik yog'in, mm<div style="height:10px;width:140px;margin:4px 0;border-radius:4px;background:linear-gradient(90deg,${col(mn)},${col(mx)})"></div><div style="display:flex;justify-content:space-between"><span>${mn.toFixed(0)}</span><span>${mx.toFixed(0)}</span></div>`;
+    return el;
+  };
+  lg.addTo(map);
 }
 
 // ---- PNG: hudud tanlash oynasi ----
 $("pngb").onclick = () => {
   if (!pngs && (!regions || !districts.length || !grid)) {
-    alert("Ma'lumot yuklanmadi:\n" + ["uz_regions.geojson", "uz_districts.json", "rain7d_latest.json"].map(n => n + ": " + (st[n] || "topilmadi / xato")).join("\n") + "\n\nFayllar index.html bilan bir papkada bo'lishi kerak.");
+    alert("Ma'lumot yetarli emas: uz_regions.geojson, uz_districts.json va rain7d_latest.json kerak (build_geodata.py va multimodel_rain.py ni ishga tushiring).");
     return;
   }
   const ov = document.createElement("div"); ov.id = "ov";
@@ -265,16 +229,7 @@ function regionPng(name) {
   // viloyat shakllari
   x.beginPath();
   polys.forEach(p => p.forEach(r => { r.forEach(([lo, la], i) => i ? x.lineTo(X(lo), Y(la)) : x.moveTo(X(lo), Y(la))); x.closePath(); }));
-  x.fillStyle = "#fff"; x.fill("evenodd");
-  x.save(); x.clip("evenodd");
-  const st = all ? 3 : 2;
-  for (let py = top; py < h - bot; py += st) for (let px = m; px < w - m; px += st) {
-    const v = gv(y1 - (py + st / 2 - top) / sc, x0 + (px + st / 2 - m) / (k * sc));
-    if (v == null || !isFinite(v)) continue;
-    x.fillStyle = colv(v); x.fillRect(px, py, st, st);
-  }
-  x.restore();
-  x.strokeStyle = "#222"; x.lineWidth = 1.6; x.stroke();
+  x.fillStyle = "#eef2f6"; x.fill("evenodd"); x.strokeStyle = "#7a8794"; x.lineWidth = 1.2; x.stroke();
   // butun mamlakatda viloyat nomlari (xira)
   if (all) fs.forEach(f => {
     const g = f.geometry, ps = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
@@ -285,7 +240,7 @@ function regionPng(name) {
   });
   // tuman markazlari
   const vs = ds.map(d => d.v), mn = Math.min(...vs), mx = Math.max(...vs);
-  const col = colv;
+  const col = v => `hsl(210,85%,${92 - 55 * (v - mn) / Math.max(mx - mn, 1)}%)`;
   const rad = all ? 5 : 8;
   ds.forEach(d => {
     const px = X(d.lon), py = Y(d.lat);
@@ -299,10 +254,10 @@ function regionPng(name) {
   x.textAlign = "left"; x.fillStyle = "#1a1a1a"; x.font = `700 30px ${F}`; x.fillText(name || "O'zbekiston", m, 52);
   x.font = `16px ${F}`; x.fillStyle = "#556";
   x.fillText(`7 kunlik yog'in yig'indisi, mm · tuman markazlari · ${new Date(grid.updated).toLocaleString("uz")}`, m, 80);
-  const cw = 60, ly = h - 52;
-  COLS.forEach((c, n) => { x.fillStyle = c; x.fillRect(m + n * cw, ly, cw, 14); x.strokeStyle = "#555"; x.lineWidth = 1; x.strokeRect(m + n * cw, ly, cw, 14);
-    x.fillStyle = "#334"; x.font = `13px ${F}`; x.textAlign = "center"; x.fillText(n == COLS.length - 1 ? BINS[n] + "+" : String(BINS[n]), m + n * cw, ly + 30); });
-  x.textAlign = "left"; x.fillText("mm", m + COLS.length * cw + 8, ly + 12);
+  const lg = x.createLinearGradient(m, 0, m + 260, 0); lg.addColorStop(0, col(mn)); lg.addColorStop(1, col(mx));
+  x.fillStyle = lg; x.fillRect(m, h - 48, 260, 12);
+  x.fillStyle = "#334"; x.font = `13px ${F}`; x.fillText(mn.toFixed(1) + " mm", m, h - 26);
+  x.textAlign = "right"; x.fillText(mx.toFixed(1) + " mm", m + 260, h - 26);
   x.textAlign = "left"; x.fillStyle = "#99a"; x.font = `11px ${F}`;
   x.fillText("Open-Meteo + OpenWeather, interpolyatsiya · chegaralar: geoBoundaries", m, h - 8);
   c.toBlob(b => {
