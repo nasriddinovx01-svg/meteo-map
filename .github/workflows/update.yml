@@ -1,8 +1,8 @@
 name: update
 on:
   schedule:
-    - cron: "0 3 * * *"
-    - cron: "30 10 * * *"
+    - cron: "0 3 * * *"     # 08:00 Toshkent
+    - cron: "30 10 * * *"   # 15:30 Toshkent
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,7 +19,7 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Chegaralar (faqat birinchi marta)
         run: |
-          if [ ! -f data/districts.json ] || [ ! -f data/regions.json ]; then python build_geo.py; fi
+          if [ ! -f data/geo_v2.txt ]; then python build_geo.py; fi
       - name: Yog'in ma'lumoti
         run: python update_rain.py
       - name: Saqlash
