@@ -175,11 +175,13 @@ $("uz").onclick = () => {
 };
 
 // ---- Yog'in yoyilmasi: butun mamlakat yoki tanlangan viloyat ----
-const RAIN_BANDS = [0,1,3,5,10,15,20,30,40,50,70];
-const RAIN_COLORS = ["#ffffff","#e5f2d5","#c7e7b5","#9bd58f","#69c17b","#2fa568","#28a6ae","#3296c8","#2865ae","#173b79"];
-const RAIN_LABELS = ["<1","1–3","3–5","5–10","10–15","15–20","20–30","30–40","40–50","50–70",">70"];
+// 10 mm oralig'idagi qat'iy rang pog'onalari va haqiqiy izoliniyalar
+const RAIN_BANDS = [0,10,20,30,40,50,60,70,80,90];
+const RAIN_COLORS = ["#f7fbff","#e3f2d3","#bfe3ad","#86cc83","#42ad70","#22a6a8","#3297cc","#2868b2","#173f83","#102b5c"];
+const RAIN_LABELS = ["0–10","10–20","20–30","30–40","40–50","50–60","60–70","70–80","80–90",">90"];
+const ISO_LEVELS = [10,20,30,40,50,60,70,80,90];
 function rainColor(v) {
-  let i=0; while(i<RAIN_BANDS.length-1 && v>=RAIN_BANDS[i+1]) i++;
+  let i=0; while(i<RAIN_BANDS.length && v>=RAIN_BANDS[i+1]) i++;
   return RAIN_COLORS[Math.min(i,RAIN_COLORS.length-1)];
 }
 function pointInRing(lon,lat,ring) {
@@ -209,68 +211,140 @@ function featureBounds(f) {
   const xs=coords.map(p=>p[0]), ys=coords.map(p=>p[1]);
   return {west:Math.min(...xs),east:Math.max(...xs),south:Math.min(...ys),north:Math.max(...ys)};
 }
-function makeRainCanvas(width,height,features) {
-  if(!grid || !grid.fields || !grid.fields.mean_w) return null;
+const REGION_INFO = {
+  "Republic of Karakalpakstan":["Qoraqalpog'iston Respublikasi","Nukus",42.46,59.61],
+  "Karakalpakstan":["Qoraqalpog'iston Respublikasi","Nukus",42.46,59.61],
+  "Andijan Region":["Andijon viloyati","Andijon",40.78,72.34],
+  "Bukhara Region":["Buxoro viloyati","Buxoro",39.77,64.42],
+  "Fergana Region":["Farg'ona viloyati","Farg'ona",40.39,71.78],
+  "Jizzakh Region":["Jizzax viloyati","Jizzax",40.12,67.84],
+  "Kashkadarya Region":["Qashqadaryo viloyati","Qarshi",38.86,65.80],
+  "Qashqadaryo Region":["Qashqadaryo viloyati","Qarshi",38.86,65.80],
+  "Namangan Region":["Namangan viloyati","Namangan",41.00,71.67],
+  "Navoiy Region":["Navoiy viloyati","Navoiy",40.10,65.37],
+  "Navoi Region":["Navoiy viloyati","Navoiy",40.10,65.37],
+  "Samarkand Region":["Samarqand viloyati","Samarqand",39.65,66.96],
+  "Surkhandarya Region":["Surxondaryo viloyati","Termiz",37.22,67.28],
+  "Surxondaryo Region":["Surxondaryo viloyati","Termiz",37.22,67.28],
+  "Sirdaryo Region":["Sirdaryo viloyati","Guliston",40.49,68.78],
+  "Syrdarya Region":["Sirdaryo viloyati","Guliston",40.49,68.78],
+  "Tashkent Region":["Toshkent viloyati","Nurafshon",41.03,69.35],
+  "Toshkent Region":["Toshkent viloyati","Nurafshon",41.03,69.35],
+  "Khorezm Region":["Xorazm viloyati","Urganch",41.55,60.63],
+  "Xorazm Region":["Xorazm viloyati","Urganch",41.55,60.63]
+};
+function provinceInfo(f) {
+  const raw=f.properties.name||"";
+  const known=REGION_INFO[raw];
+  if(known)return {name:known[0],capital:known[1],lat:known[2],lon:known[3]};
+  const b=featureBounds(f);
+  return {name:raw,capital:f.properties.capital||f.properties.admin_center||f.properties.center_name||"",lat:(b.south+b.north)/2,lon:(b.west+b.east)/2};
+}
+function gridSample(lat,lon) {
+  if(!grid?.fields?.mean_w) return NaN;
   const la=grid.lats,lo=grid.lons,G=grid.fields.mean_w;
-  const c=document.createElement("canvas"); c.width=width; c.height=height;
-  const x=c.getContext("2d");
-  const px=lon=>(lon-lo[0])/(lo[lo.length-1]-lo[0])*(width-1);
-  const py=lat=>(la[la.length-1]-lat)/(la[la.length-1]-la[0])*(height-1);
-  x.save(); x.beginPath();
+  if(lat<la[0]||lat>la[la.length-1]||lon<lo[0]||lon>lo[lo.length-1]) return NaN;
+  let i=0,j=0;
+  while(i<la.length-2 && la[i+1]<lat) i++;
+  while(j<lo.length-2 && lo[j+1]<lon) j++;
+  const t=(lat-la[i])/(la[i+1]-la[i]),u=(lon-lo[j])/(lo[j+1]-lo[j]);
+  const a=G[i][j],b=G[i][j+1],c=G[i+1][j],d=G[i+1][j+1];
+  if(![a,b,c,d].every(Number.isFinite)) return NaN;
+  return a*(1-t)*(1-u)+b*(1-t)*u+c*t*(1-u)+d*t*u;
+}
+function featurePath(ctx,features,project) {
+  ctx.beginPath();
   features.forEach(f=>{
-    const g=f.geometry, polys=g.type==="Polygon"?[g.coordinates]:g.coordinates;
-    polys.forEach(poly=>poly.forEach(ring=>ring.forEach(([lon,lat],i)=>i?x.lineTo(px(lon),py(lat)):x.moveTo(px(lon),py(lat)))));
-    polys.forEach(poly=>poly.forEach(()=>x.closePath()));
+    const g=f.geometry,polys=g.type==="Polygon"?[g.coordinates]:g.coordinates;
+    polys.forEach(poly=>poly.forEach(ring=>{
+      ring.forEach(([lon,lat],i)=>{const q=project(lon,lat);if(i)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);});
+      ctx.closePath();
+    }));
   });
-  x.clip("evenodd");
-  for(let i=0;i<la.length-1;i++) for(let j=0;j<lo.length-1;j++) {
-    const a=[G[i][j],G[i][j+1],G[i+1][j],G[i+1][j+1]].filter(Number.isFinite);
-    if(!a.length) continue;
-    const v=a.reduce((s,z)=>s+z,0)/a.length;
-    const xx=px(lo[j]), yy=py(la[i+1]);
-    x.fillStyle=rainColor(v);
-    x.fillRect(xx,yy,Math.max(1,px(lo[j+1])-xx+1),Math.max(1,py(la[i])-yy+1));
+}
+// Yuqori aniqlikdagi raster: har pikselda bilinear qiymat olinadi, ranglar esa qat'iy pog'onali.
+function makeBandRaster(width,height,lonAtX,latAtY) {
+  const c=document.createElement('canvas');c.width=width;c.height=height;
+  const ctx=c.getContext('2d'),img=ctx.createImageData(width,height),data=img.data;
+  const rgb=RAIN_COLORS.map(h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)));
+  for(let y=0;y<height;y++) {
+    const lat=latAtY(y);
+    for(let x=0;x<width;x++) {
+      const v=gridSample(lat,lonAtX(x)),idx=(y*width+x)*4;
+      if(!Number.isFinite(v)){data[idx+3]=0;continue;}
+      let band=0;while(band<RAIN_BANDS.length-1 && v>=RAIN_BANDS[band+1])band++;
+      const col=rgb[Math.min(band,rgb.length-1)];
+      data[idx]=col[0];data[idx+1]=col[1];data[idx+2]=col[2];data[idx+3]=255;
+    }
   }
-  x.restore(); return c;
+  ctx.putImageData(img,0,0);return c;
+}
+// Marching Squares: izoliniyalar har bir 10 mm chegarada grid qiymatlaridan hisoblanadi.
+function drawIsolines(ctx,project,levels=ISO_LEVELS) {
+  const la=grid.lats,lo=grid.lons,G=grid.fields.mean_w;
+  ctx.save();ctx.strokeStyle='rgba(20,42,62,.78)';ctx.lineWidth=1.15;ctx.lineJoin='round';ctx.lineCap='round';
+  levels.forEach(level=>{
+    ctx.beginPath();
+    for(let i=0;i<la.length-1;i++)for(let j=0;j<lo.length-1;j++) {
+      const v=[G[i][j],G[i][j+1],G[i+1][j+1],G[i+1][j]];
+      if(!v.every(Number.isFinite))continue;
+      const pts=[[lo[j],la[i]],[lo[j+1],la[i]],[lo[j+1],la[i+1]],[lo[j],la[i+1]]];
+      const hits=[];
+      for(let e=0;e<4;e++) {
+        const n=(e+1)%4,a=v[e],b=v[n];
+        if((a<level&&b>=level)||(b<level&&a>=level)) {
+          const t=(level-a)/(b-a),lon=pts[e][0]+t*(pts[n][0]-pts[e][0]),lat=pts[e][1]+t*(pts[n][1]-pts[e][1]);
+          hits.push(project(lon,lat));
+        }
+      }
+      if(hits.length===2){ctx.moveTo(hits[0][0],hits[0][1]);ctx.lineTo(hits[1][0],hits[1][1]);}
+      else if(hits.length===4){ctx.moveTo(hits[0][0],hits[0][1]);ctx.lineTo(hits[1][0],hits[1][1]);ctx.moveTo(hits[2][0],hits[2][1]);ctx.lineTo(hits[3][0],hits[3][1]);}
+    }
+    ctx.stroke();
+  });ctx.restore();
 }
 function addLegend() {
   if(legendControl) map.removeControl(legendControl);
   legendControl=L.control({position:"bottomleft"});
   legendControl.onAdd=()=>{
     const el=L.DomUtil.create("div");
-    el.style.cssText="background:#ffffffed;color:#17202a;padding:7px 9px;border:1px solid #777;border-radius:3px;font-size:11px;min-width:230px";
-    el.innerHTML=`<b>7 kunlik yog'in miqdori, mm</b><div style="display:flex;height:14px;margin:5px 0 2px">${RAIN_COLORS.map(c=>`<i style="flex:1;background:${c};border:1px solid #7778"></i>`).join("")}</div><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:2px">${RAIN_LABELS.map(t=>`<span>${t}</span>`).join("")}</div>`;
+    el.style.cssText="background:#ffffffed;color:#17202a;padding:7px 9px;border:1px solid #777;border-radius:3px;font-size:11px;min-width:280px";
+    el.innerHTML=`<b>7 kunlik yog'in miqdori, mm</b><div style="display:flex;height:14px;margin:5px 0 2px">${RAIN_COLORS.map(c=>`<i style="flex:1;background:${c};border:1px solid #7778"></i>`).join("")}</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:2px">${RAIN_LABELS.map(t=>`<span>${t}</span>`).join("")}</div><small>Izoliniya oralig'i: 10 mm</small>`;
     return el;
-  }; legendControl.addTo(map);
+  };legendControl.addTo(map);
 }
 function drawVals() {
-  if(!grid || !regions) return;
+  if(!grid||!regions||!grid.fields?.mean_w)return;
   [valueLabels,rainOverlay,provinceLabels].forEach(l=>{if(l)map.removeLayer(l);});
   valueLabels=rainOverlay=provinceLabels=null;
-  const features=curRegion ? regions.features.filter(f=>f.properties.name===curRegion) : regions.features;
-  if(!features.length) return;
-  const canvas=makeRainCanvas(grid.lons.length,grid.lats.length,features);
-  if(canvas) {
-    const bounds=[[grid.lats[0],grid.lons[0]],[grid.lats.at(-1),grid.lons.at(-1)]];
-    if(!map.getPane("rainPane")){map.createPane("rainPane");map.getPane("rainPane").style.zIndex=350;map.getPane("rainPane").style.pointerEvents="none";}
-    rainOverlay=L.imageOverlay(canvas.toDataURL("image/png"),bounds,{opacity:.96,pane:"rainPane",interactive:false}).addTo(map);
-  }
+  const features=curRegion?regions.features.filter(f=>f.properties.name===curRegion):regions.features;
+  if(!features.length)return;
+  const la=grid.lats,lo=grid.lons,latSpan=la.at(-1)-la[0],lonSpan=lo.at(-1)-lo[0];
+  const aspect=lonSpan*Math.cos(41*Math.PI/180)/latSpan;
+  const rw=1500,rh=Math.max(500,Math.round(rw/aspect));
+  const project=(lon,lat)=>[(lon-lo[0])/lonSpan*(rw-1),(la.at(-1)-lat)/latSpan*(rh-1)];
+  const raster=makeBandRaster(rw,rh,x=>lo[0]+x/(rw-1)*lonSpan,y=>la.at(-1)-y/(rh-1)*latSpan);
+  const mask=document.createElement('canvas');mask.width=rw;mask.height=rh;const mc=mask.getContext('2d');
+  featurePath(mc,features,project);mc.fillStyle='#000';mc.fill('evenodd');
+  const rc=raster.getContext('2d');rc.globalCompositeOperation='destination-in';rc.drawImage(mask,0,0);
+  // Izoliniyalarni ham aynan shu geografik kontur ichida qirqamiz.
+  const out=document.createElement('canvas');out.width=rw;out.height=rh;const oc=out.getContext('2d');oc.drawImage(raster,0,0);
+  featurePath(oc,features,project);oc.save();oc.clip('evenodd');drawIsolines(oc,project);oc.restore();
+  const bounds=[[la[0],lo[0]],[la.at(-1),lo.at(-1)]];
+  if(!map.getPane('rainPane')){map.createPane('rainPane');map.getPane('rainPane').style.zIndex=350;map.getPane('rainPane').style.pointerEvents='none';}
+  rainOverlay=L.imageOverlay(out.toDataURL('image/png'),bounds,{opacity:1,pane:'rainPane',interactive:false}).addTo(map);
   if(curRegion) {
     const ds=districts.filter(d=>d.r===curRegion).map(d=>({...d,v:gv(d.lat,d.lon)})).filter(d=>Number.isFinite(d.v));
-    valueLabels=L.layerGroup(ds.map((d,i)=>{
+    valueLabels=L.layerGroup(ds.map(d=>{
       const html=`<span class="district-rain-label">${d.n} · ${d.v.toFixed(1)} mm</span>`;
-      const icon=L.divIcon({className:"district-label-wrap",html,iconSize:null,iconAnchor:[0,0]});
-      return L.marker([d.lat,d.lon],{icon,interactive:true,zIndexOffset:500}).bindTooltip(`${d.n}: ${d.v.toFixed(1)} mm`)
-        .on("click",e=>{L.DomEvent.stopPropagation(e);pick(d.lat,d.lon,d.n);});
+      const icon=L.divIcon({className:'district-label-wrap',html,iconSize:null,iconAnchor:[0,0]});
+      return L.marker([d.lat,d.lon],{icon,interactive:true,zIndexOffset:500}).bindTooltip(`${d.n}: ${d.v.toFixed(1)} mm`).on('click',e=>{L.DomEvent.stopPropagation(e);pick(d.lat,d.lon,d.n);});
     })).addTo(map);
   } else {
-    // Umumiy xaritada faqat viloyat nomi va ma'muriy markaz belgisi ko'rsatiladi.
     provinceLabels=L.layerGroup(regions.features.map(f=>{
-      const b=featureBounds(f), lat=(b.south+b.north)/2, lon=(b.west+b.east)/2;
-      const name=f.properties.name;
-      const capital=f.properties.capital || f.properties.admin_center || f.properties.center_name || "";
-      const text=capital ? `${name}<br><small>${capital}</small>` : name;
-      const icon=L.divIcon({className:"province-label-wrap",html:`<span class="province-label">${text}</span>`,iconSize:null,iconAnchor:[0,0]});
+      const info=provinceInfo(f),lat=info.lat,lon=info.lon;
+      const text=info.capital?`${info.name}<br><small>${info.capital}</small>`:info.name;
+      const icon=L.divIcon({className:'province-label-wrap',html:`<span class="province-label">${text}</span>`,iconSize:null,iconAnchor:[0,0]});
       return L.marker([lat,lon],{icon,interactive:false});
     })).addTo(map);
   }
@@ -317,26 +391,22 @@ function regionPng(name) {
   const X=lo=>m+(lo-x0)*k*sc, Y=la=>top+(y1-la)*sc;
   const c=document.createElement("canvas");c.width=w*S;c.height=h*S;
   const x=c.getContext("2d");x.scale(S,S);x.fillStyle="#fff";x.fillRect(0,0,w,h);
-  // Hudud poligonlari bo'yicha qirqilgan haqiqiy prognoz yoyilmasi.
-  x.save();x.beginPath();
-  polys.forEach(poly=>poly.forEach(ring=>ring.forEach(([lo,la],i)=>i?x.lineTo(X(lo),Y(la)):x.moveTo(X(lo),Y(la)))));
-  polys.forEach(poly=>poly.forEach(()=>x.closePath()));x.clip("evenodd");
-  const G=grid.fields.mean_w, la=grid.lats, lo=grid.lons;
-  for(let i=0;i<la.length-1;i++)for(let j=0;j<lo.length-1;j++){
-    const a=[G[i][j],G[i][j+1],G[i+1][j],G[i+1][j+1]].filter(Number.isFinite);if(!a.length)continue;
-    const v=a.reduce((s,z)=>s+z,0)/a.length;
-    const xx=X(lo[j]),yy=Y(la[i+1]);x.fillStyle=rainColor(v);
-    x.fillRect(xx,yy,Math.max(1,X(lo[j+1])-xx+1),Math.max(1,Y(la[i])-yy+1));
-  }
+  // Yuqori aniqlikdagi uzluksiz interpolatsiya, lekin ranglar 10 mm pog'onalarda qat'iy.
+  const mapW=Math.max(400,Math.round((w-2*m)*S)),mapH=Math.max(300,Math.round((h-top-bot)*S));
+  const raster=makeBandRaster(mapW,mapH,px=>x0+(px/(mapW-1))*(x1-x0),py=>y1-(py/(mapH-1))*(y1-y0));
+  x.save();
+  const proj=(lo,la)=>[X(lo),Y(la)];
+  featurePath(x,fs,proj);x.clip('evenodd');
+  x.drawImage(raster,m,top,w-2*m,h-top-bot);
+  drawIsolines(x,proj);
   x.restore();
   // Chegaralar yoyilma ustidan chiziladi.
   x.beginPath();polys.forEach(poly=>poly.forEach(ring=>ring.forEach(([lo,la],i)=>i?x.lineTo(X(lo),Y(la)):x.moveTo(X(lo),Y(la)))));
   polys.forEach(poly=>poly.forEach(()=>x.closePath()));x.strokeStyle="#17212b";x.lineWidth=2.2;x.stroke();
   if(all){
-    fs.forEach(f=>{const b=featureBounds(f),cx=X((b.west+b.east)/2),cy=Y((b.south+b.north)/2);
+    fs.forEach(f=>{const info=provinceInfo(f),cx=X(info.lon),cy=Y(info.lat);
       x.textAlign="center";x.textBaseline="middle";x.font=`bold 18px ${F}`;
-      const t=f.properties.name, cap=f.properties.capital||f.properties.admin_center||f.properties.center_name||"";
-      const label=cap?`${t} · ${cap}`:t;
+      const label=info.capital?`${info.name} · ${info.capital}`:info.name;
       x.lineJoin="round";x.lineWidth=3.5;x.strokeStyle="#fff";x.strokeText(label,cx,cy);
       x.fillStyle="#17212b";x.fillText(label,cx,cy);
       x.beginPath();x.arc(cx,cy,3,0,Math.PI*2);x.fillStyle="#111";x.fill();
@@ -355,7 +425,7 @@ function regionPng(name) {
   }
   x.textAlign="left";x.textBaseline="alphabetic";x.fillStyle="#111";x.font=`bold 29px ${F}`;x.fillText(name||"O'ZBEKISTON",m,48);
   x.font=`15px ${F}`;x.fillStyle="#4b5563";x.fillText(`7 kunlik yog'in prognozi, mm · ${grid.updated?new Date(grid.updated).toLocaleString("uz"):""}`,m,78);
-  const lx=m,ly=h-62,bw=all?145:95,bh=17;
+  const lx=m,ly=h-62,bw=(w-2*m)/RAIN_COLORS.length,bh=17;
   RAIN_COLORS.forEach((col,i)=>{x.fillStyle=col;x.fillRect(lx+i*bw,ly,bw,bh);x.strokeStyle="#566";x.lineWidth=.5;x.strokeRect(lx+i*bw,ly,bw,bh);});
   x.font="12px Arial";x.fillStyle="#263238";RAIN_LABELS.forEach((t,i)=>x.fillText(t,lx+i*bw+2,ly+34));
   x.font="11px Arial";x.fillStyle="#64748b";x.fillText("Manba: multimodel grid · tuman markazlari bo'yicha qiymatlar",m,h-8);
