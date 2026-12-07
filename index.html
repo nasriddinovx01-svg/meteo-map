@@ -46,7 +46,7 @@ small{color:var(--mut)}
   <div id="res"></div>
 </header>
 <div id="map"></div>
-<div style="padding:10px 12px 0"><button id="pngb" style="width:100%">⬇ PNG yuklab olish (viloyat tanlash)</button></div>
+<div style="padding:10px 12px 0"><button id="pngb" style="width:100%">⬇ PNG yuklab olish (viloyat tanlash)</button><small id="dbg" style="display:block;margin-top:4px"></small></div>
 <main id="out"><div class="card"><small>Xaritadan nuqta tanlang, qidiring yoki 📍 ni bosing.</small></div></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -63,11 +63,20 @@ const lgo = L.control({position: "topleft"});
 lgo.onAdd = () => { const i = L.DomUtil.create("img"); i.src = LOGO; i.alt = "Meteo Kuzatuv"; i.onerror = () => i.remove(); i.style.cssText = "width:64px;height:64px;display:block;pointer-events:none;filter:drop-shadow(0 1px 3px #0006)"; return i; };
 lgo.addTo(map);
 const st = {};
+// Ma'lumot faylini bir nechta mumkin bo'lgan joydan qidiradi (bir papka, data/, docs/ ...); keshni chetlab o'tadi
+async function getJ(name, alts) {
+  const tries = [name, ...(alts || []), "data/" + name, "docs/" + name, "output/" + name, "public/" + name, "../" + name];
+  for (const t of tries) {
+    try { const r = await fetch(t + "?v=" + Date.now()); if (r.ok) { const j = await r.json(); st[name] = "OK (" + t + ")"; dbg(); return j; } } catch (e) {}
+  }
+  st[name] = "topilmadi, tekshirilgan: " + tries.join(", "); dbg(); return null;
+}
+function dbg() { const e = $("dbg"); if (e) e.textContent = Object.entries(st).filter(([k, v]) => v.indexOf("OK") !== 0).map(([k, v]) => k + ": " + v).join(" · "); }
 const chk = (n, r) => { st[n] = r.ok ? "OK" : "HTTP " + r.status; return r; };
 let mk = null, grid = null, last = null, regions = null, districts = [], curRegion = null, rl = null, pngs = null;
 
 // skript yaratgan katak (OpenWeather bilan) — bo'lmasa sahifa baribir ishlaydi
-fetch("rain7d_latest.json").then(r => chk("rain7d_latest.json", r).ok ? r.json() : null).then(j => { grid = j; drawVals(); }).catch(() => {});
+getJ("rain7d_latest.json").then(j => { grid = j; drawVals(); });
 
 map.on("click", e => { $("res").style.display = "none"; pick(e.latlng.lat, e.latlng.lng); });
 $("go").onclick = search;
@@ -158,7 +167,8 @@ function render(lat, lon, nm, d) {
 }
 
 // ---- Viloyat chegaralari: bosilsa yaqinlashadi, yaqinlashgan viloyatda bosilsa nuqta tanlanadi ----
-fetch("uz_regions.geojson").then(r => chk("uz_regions.geojson", r).ok ? r.json() : Promise.reject()).then(j => {
+getJ("uz_regions.geojson", ["uz_regions.json", "regions.geojson"]).then(j => {
+  if (!j) return;
   regions = j;
   rl = L.geoJSON(j, {
     style: {color: "#1e6fd9", weight: 1.5, fillOpacity: .04},
@@ -174,7 +184,7 @@ fetch("uz_regions.geojson").then(r => chk("uz_regions.geojson", r).ok ? r.json()
   if (fl) fl.redraw();
 }).catch(() => {});
 fetch("png/index.json").then(r => r.ok ? r.json() : null).then(j => pngs = j).catch(() => {});
-fetch("uz_districts.json").then(r => chk("uz_districts.json", r).ok ? r.json() : Promise.reject()).then(j => { districts = j; drawVals(); }).catch(() => {});
+getJ("uz_districts.json").then(j => { if (j) { districts = j; drawVals(); } });
 $("uz").onclick = () => { setRegion(null); if (rl) map.fitBounds(rl.getBounds()); else map.setView([41.31, 64.5], 6); };
 
 // ---- Shkala (mm): <1 | 1–3 | 3–5 | 5–10 | 10–15 | 15–20 | 20–30 | 30–40 | 40–50 | 50–70 (>70 oxirgi rangda) ----
