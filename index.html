@@ -59,11 +59,18 @@ const FILES = ["uz_regions.geojson", "uz_districts.json", "rain7d_latest.json"];
 function showStat() { const e = document.getElementById("stat"); if (e) e.textContent = FILES.map(n => n + ": " + (st[n] || "kutilmoqda…")).join(" · "); }
 setTimeout(() => { FILES.forEach(n => { if (!st[n]) st[n] = "yuklanmadi"; }); showStat(); }, 7000);
 const LOGO = "logo.png";   // logotip fayli index.html yonida (ixtiyoriy)
+// fayl bir nechta papkadan qidiriladi: avval index.html yonidan, keyin scripts/, data/, bir pog'ona yuqori
+async function getFile(n) {
+  for (const d of ["", "scripts/", "data/", "../", "../scripts/", "../data/"]) {
+    try { const r = await fetch(d + n); if (r.ok) { st[n] = "OK" + (d ? " (" + d + ")" : ""); return r; } st[n] = "HTTP " + r.status; } catch (e) { st[n] = "xato"; }
+  }
+  return {ok: false, status: 404};
+}
 const chk = (n, r) => { st[n] = r.ok ? "OK" : "HTTP " + r.status; return r; };
 let mk = null, grid = null, last = null, regions = null, districts = [], curRegion = null, rl = null, pngs = null;
 
 // skript yaratgan katak (OpenWeather bilan) — bo'lmasa sahifa baribir ishlaydi
-fetch("rain7d_latest.json").then(r => chk("rain7d_latest.json", r).ok ? r.json() : null).then(j => { grid = j; showStat(); buildField(); }).catch(e => { st["rain7d_latest.json"] = st["rain7d_latest.json"] || "xato: " + e.message; showStat(); });
+getFile("rain7d_latest.json").then(r => r.ok ? r.json() : null).then(j => { grid = j; showStat(); buildField(); }).catch(e => { st["rain7d_latest.json"] = st["rain7d_latest.json"] || "xato: " + e.message; showStat(); });
 
 map.on("click", e => { $("res").style.display = "none"; pick(e.latlng.lat, e.latlng.lng); });
 $("go").onclick = search;
@@ -362,7 +369,7 @@ function showCountry() {
 }
 
 // ---- Viloyat chegaralari (bosilsa shu viloyatga o'tadi; o'sha viloyatda bosilsa nuqta tanlanadi) ----
-fetch("uz_regions.geojson").then(r => chk("uz_regions.geojson", r).ok ? r.json() : Promise.reject()).then(j => {
+getFile("uz_regions.geojson").then(r => r.ok ? r.json() : Promise.reject()).then(j => {
   regions = j;
   rl = L.geoJSON(j, {
     style: baseStyle,
@@ -375,7 +382,7 @@ fetch("uz_regions.geojson").then(r => chk("uz_regions.geojson", r).ok ? r.json()
   showStat(); buildField();
 }).catch(e => { st["uz_regions.geojson"] = st["uz_regions.geojson"] || "xato: " + (e && e.message); showStat(); });
 fetch("png/index.json").then(r => r.ok ? r.json() : null).then(j => pngs = j).catch(() => {});
-fetch("uz_districts.json").then(r => chk("uz_districts.json", r).ok ? r.json() : Promise.reject()).then(j => { districts = j; showStat(); }).catch(e => { st["uz_districts.json"] = st["uz_districts.json"] || "xato"; showStat(); });
+getFile("uz_districts.json").then(r => r.ok ? r.json() : Promise.reject()).then(j => { districts = j; showStat(); }).catch(e => { st["uz_districts.json"] = st["uz_districts.json"] || "xato"; showStat(); });
 $("uz").onclick = showCountry;
 
 // ---- Legend: doim ko'rinadi ----
