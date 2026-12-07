@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="uz"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>O'zbekiston yog'in prognozi</title>
+<style>
+:root{--bg:#eef2f6;--card:#fff;--tx:#14222e;--mut:#5b6b78;--ac:#2259a8;--br:#d5dde5}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--card);border-bottom:1px solid var(--br);padding:8px 10px;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:8px}
+#logo{height:34px;width:34px;object-fit:contain;border-radius:6px;background:#e6ecf2;flex:none}
+h1{font-size:14px;line-height:1.25;margin:0;font-weight:700}
+.bar{display:flex;gap:6px;margin-top:8px;align-items:center}
+.btn{border:1px solid var(--br);background:#fff;border-radius:10px;height:38px;min-width:38px;padding:0 10px;font-size:15px;cursor:pointer;flex:none;color:var(--tx)}
+.btn.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.sw{position:relative;flex:1;min-width:0}
+#q{width:100%;height:38px;border:1px solid var(--br);border-radius:10px;padding:0 10px;font-size:15px}
+#sg{position:absolute;left:0;right:0;top:42px;background:#fff;border:1px solid var(--br);border-radius:10px;box-shadow:0 6px 20px #0003;max-height:50vh;overflow:auto;display:none;z-index:10}
+#sg div{padding:9px 12px;border-bottom:1px solid #eef1f4;font-size:14px;cursor:pointer}
+#sg small{color:var(--mut);display:block}
+main{max-width:1000px;margin:0 auto;padding:4px}
+.card{background:var(--card);border:1px solid var(--br);border-radius:12px;padding:6px;margin-bottom:6px}
+.card.full{position:fixed;inset:0;z-index:15;margin:0;border-radius:0;display:flex;flex-direction:column;overflow:auto}
+canvas{width:100%;display:block;cursor:crosshair;touch-action:none}
+#mw{position:relative}#zc{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px}#zc button{width:36px;height:36px;padding:0;font-size:18px;opacity:.93}
+#vh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:14px;font-weight:600;min-height:30px}
+#back{display:none;font-size:13px;height:30px}
+#lg{display:flex;margin-top:8px}
+#lg div{flex:1;text-align:center;font-size:11px;color:var(--mut)}
+#lg i{display:block;height:14px;border:1px solid #556;margin-bottom:3px}
+#info{display:none;font-size:14px;line-height:1.5;border-left:4px solid #d33}
+#tb{display:none}
+#tb h3{margin:2px 0 8px;font-size:14px}
+.ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.ch span{display:flex;align-items:center;gap:6px;font-size:13px;border:1px solid var(--br);border-radius:8px;padding:5px 8px}
+.ch b{margin-left:auto}.ch i{width:10px;height:10px;border-radius:2px;border:1px solid #556;flex:none}
+#ft{font-size:12px;color:var(--mut);padding:2px 4px 16px}
+#ov{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;z-index:20}
+#ov .box{background:#fff;border-radius:14px;padding:14px;width:min(92vw,380px);max-height:80vh;overflow:auto}
+#ov h3{margin:0 0 10px;font-size:15px}
+#ov button{display:block;width:100%;text-align:left;margin-bottom:6px;height:40px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;display:none;z-index:30;max-width:90vw}
+</style></head><body>
+<header>
+  <div class="top"><img id="logo" src="logo.png" alt="" onerror="this.style.visibility='hidden'"><h1 id="ttl">Yog'in prognozi yuklanmoqda…</h1></div>
+  <div class="bar">
+    <button class="btn" id="loc" title="Mening joylashuvim">📍</button>
+    <div class="sw"><input id="q" type="search" placeholder="Viloyat, tuman, shahar yoki mahalla qidirish" autocomplete="off"><div id="sg"></div></div>
+    <button class="btn p" id="dl" title="Yuklab olish">⬇</button>
+  </div>
+</header>
+<main>
+  <div class="card" id="mc">
+    <div id="vh"><span id="vn">O'zbekiston bo'yicha</span><button class="btn" id="back">← O'zbekiston</button></div>
+    <div id="mw"><canvas id="map"></canvas><div id="zc"><button class="btn" id="zi">+</button><button class="btn" id="zo">−</button><button class="btn" id="zr">⟲</button><button class="btn" id="zf">⛶</button></div></div>
+    <div id="lg"></div>
+  </div>
+  <div class="card" id="info"></div>
+  <div class="card" id="tb"></div>
+  <div id="ft"></div>
+</main>
+<div id="ov"><div class="box"><h3>Qaysi hudud bo'yicha yuklab olasiz?</h3><div id="ol"></div><button class="btn" id="oc">Bekor qilish</button></div></div>
+<div id="toast"></div>
+<script>
+const OY=["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
+const EDGES=[0,1,3,5,10,15,20,30,40,50,70,100,150];
+const LAB=["<1","1–3","3–5","5–10","10–15","15–20","20–30","30–40","40–50","50–70","70–100","100–150",">150"];
+const COL=["#ffffff","#e1f1d0","#c3e6b0","#9ad78b","#67c27b","#2ca561","#27a5b1","#2b8ccb","#2259a8","#13336e","#4b2a86","#8c1c72","#c4163c"];
+const RGB=COL.map(h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)));
+const cls=v=>{let i=0;while(i+1<EDGES.length&&v>=EDGES[i+1])i++;return i};
+const $=id=>document.getElementById(id);
+let VP={z:1,cx:null,cy:null},REG=[],DIS=[],RAIN=null,PTS=[],view="uz",mark=null,cur=null,LGMAX=9;
+
+/* ---------- geometriya ---------- */
+function prep(f){const g=f.geometry;f.polys=g.type==="Polygon"?[g.coordinates]:g.coordinates;let a=1e9,b=1e9,c=-1e9,d=-1e9;
+  f.polys.forEach(p=>p[0].forEach(([x,y])=>{if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}));f.bb=[a,b,c,d];f.ar=(c-a)*(d-b)}
+function inRing(r,x,y){let o=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];
+  if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])o=!o}return o}
+function inFeat(f,x,y){const b=f.bb;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])return false;
+  return f.polys.some(p=>inRing(p[0],x,y)&&!p.slice(1).some(h=>inRing(h,x,y)))}
+function find(list,x,y){let r=null;for(const f of list)if(inFeat(f,x,y)&&(!r||f.ar<r.ar))r=f;return r}
+function bboxOf(vk){const fs=vk==="uz"?REG:REG.filter(f=>f.properties.name===vk);const b=[1e9,1e9,-1e9,-1e9];
+  fs.forEach(f=>{b[0]=Math.min(b[0],f.bb[0]);b[1]=Math.min(b[1],f.bb[1]);b[2]=Math.max(b[2],f.bb[2]);b[3]=Math.max(b[3],f.bb[3])});return b}
+
+/* ---------- interpolyatsiya (IDW, 8 ta eng yaqin tuman nuqtasi) ---------- */
+const K=8,bd=new Float64Array(K),bv=new Float64Array(K);
+function idw(lon,lat,kx){bd.fill(Infinity);
+  for(let n=0;n<PTS.length;n++){const p=PTS[n],dx=(p.lon-lon)*kx,dy=p.lat-lat,d=dx*dx+dy*dy;
+    if(d<bd[K-1]){let i=K-1;while(i>0&&bd[i-1]>d){bd[i]=bd[i-1];bv[i]=bv[i-1];i--}bd[i]=d;bv[i]=p.v}}
+  if(bd[0]<1e-9)return bv[0];let s=0,w=0;
+  for(let i=0;i<K;i++){if(bd[i]===Infinity)break;const q=1/bd[i];s+=q*bv[i];w+=q}return s/w}
+const idwAt=(lat,lon)=>idw(lon,lat,Math.cos(lat*Math.PI/180));
+
+/* ---------- chizish ---------- */
+function featPath(f,X,Y,path){path=path||new Path2D();f.polys.forEach(p=>p.forEach(r=>{r.forEach((c,i)=>i?path.lineTo(X(c[0]),Y(c[1])):path.moveTo(X(c[0]),Y(c[1])));path.closePath()}));return path}
+function draw(ctx,W,H,vk,rr,opt){
+  const feats=vk==="uz"?REG:REG.filter(f=>f.properties.name===vk),bb=bboxOf(vk),pad=6;
+  const kx=Math.cos((bb[1]+bb[3])/2*Math.PI/180);
+  let sc=Math.min((W-2*pad)/((bb[2]-bb[0])*kx),(H-2*pad)/(bb[3]-bb[1]));
+  const z=(opt&&opt.z)||1;sc*=z;const cx=opt&&opt.cx!=null?opt.cx:(bb[0]+bb[2])/2,cy=opt&&opt.cy!=null?opt.cy:(bb[1]+bb[3])/2;
+  const X=lon=>(lon-cx)*kx*sc+W/2,Y=lat=>(cy-lat)*sc+H/2;
+  const inv=(x,y)=>[(x-W/2)/(kx*sc)+cx,cy-(y-H/2)/sc];
+  const T={inv,W,H,sc,kx,cx,cy};if(!PTS.length)return T;
+  const clip=new Path2D();feats.forEach(f=>featPath(f,X,Y,clip));
+  // raster
+  const w=Math.round(W*rr),h=Math.round(H*rr),S=6,gw=Math.ceil(w/S)+2,gh=Math.ceil(h/S)+2,G=new Float32Array(gw*gh);
+  for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const q=inv(i*S/rr,j*S/rr);G[j*gw+i]=idw(q[0],q[1],kx)}
+  const off=document.createElement("canvas");off.width=w;off.height=h;const oc=off.getContext("2d"),img=oc.createImageData(w,h),d=img.data;
+  for(let y=0;y<h;y++){const gy=y/S,j=gy|0,fy=gy-j;for(let x=0;x<w;x++){const gx=x/S,i=gx|0,fx=gx-i,k=j*gw+i;
+    const v=(G[k]*(1-fx)+G[k+1]*fx)*(1-fy)+(G[k+gw]*(1-fx)+G[k+gw+1]*fx)*fy,c=RGB[cls(v)],o=(y*w+x)*4;
+    d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255}}
+  oc.putImageData(img,0,0);
+  ctx.save();ctx.clip(clip,"evenodd");ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,W,H);
+  ctx.lineJoin="round";
+  if(vk!=="uz"){ctx.strokeStyle="rgba(0,0,0,.45)";ctx.lineWidth=.8;DIS.filter(f=>f.properties.region===vk).forEach(f=>ctx.stroke(featPath(f,X,Y)))}
+  ctx.restore();
+  ctx.strokeStyle="#111";ctx.lineWidth=vk==="uz"?1.6:2.6;feats.forEach(f=>ctx.stroke(featPath(f,X,Y)));
+  // yozuvlar
+  const placed=[];
+  const put=(lines,x,y,fs,order,bold,force)=>{ctx.font=(bold?"700 ":"")+fs+"px system-ui,sans-serif";
+    const tw=Math.max(...lines.map(t=>ctx.measureText(t).width)),th=lines.length*(fs+1);let pos=null;
+    for(const o of order){const bx=o==="c"?x-tw/2:o==="r"?x+6:o==="l"?x-6-tw:x-tw/2,by=o==="t"?y-6-th:o==="b"?y+6:y-th/2;
+      if(bx<2||by<2||bx+tw>W-2||by+th>H-2)continue;
+      if(placed.some(p=>bx<p[2]+2&&bx+tw>p[0]-2&&by<p[3]+2&&by+th>p[1]-2))continue;pos=[bx,by];break}
+    if(!pos){if(!force)return;pos=[Math.min(Math.max(x+6,2),W-tw-2),Math.min(Math.max(y-th/2,2),H-th-2)]}
+    placed.push([pos[0],pos[1],pos[0]+tw,pos[1]+th]);ctx.textAlign="center";ctx.textBaseline="top";
+    lines.forEach((t,i)=>{const tx=pos[0]+tw/2,ty=pos[1]+i*(fs+1);ctx.lineWidth=3;ctx.strokeStyle="rgba(255,255,255,.92)";ctx.strokeText(t,tx,ty);ctx.fillStyle="#111";ctx.fillText(t,tx,ty)})};
+  const dot=(x,y,r,f)=>{ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=f;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle="#111";ctx.stroke()};
+  if(vk==="uz"){REG.forEach(f=>{const p=f.properties,x=X(p.lon),y=Y(p.lat);dot(x,y,3.5,"#fff");placed.push([x-4,y-4,x+4,y+4])});
+    REG.forEach(f=>{const p=f.properties;put([p.name],X(p.lon),Y(p.lat),11,["r","l","t","b"],true,true)})}
+  else{const ds=DIS.filter(f=>f.properties.region===vk);
+    ds.forEach(f=>{if(f.v==null)return;const p=f.properties;put([p.name,f.v.toFixed(1)],X(p.lon),Y(p.lat),10,["c","t","b","r","l"],false,false)})}
+  const m=opt&&opt.mark;
+  if(m){const x=X(m.lon),y=Y(m.lat),t="≈ "+idwAt(m.lat,m.lon).toFixed(1)+" mm";ctx.font="700 12px system-ui,sans-serif";
+    const tw=ctx.measureText(t).width+14;let bx=Math.min(Math.max(x-tw/2,2),W-tw-2),by=y-40;if(by<2)by=y+14;
+    ctx.fillStyle="#fff";ctx.strokeStyle="#d33";ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(bx,by,tw,22,6);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#111";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(t,bx+tw/2,by+11);dot(x,y,6,"#d33")}
+  return T;
+}
+
+/* ---------- interfeys ---------- */
+const nameOf=vk=>vk==="uz"?"O'zbekiston bo'yicha":REG.find(f=>f.properties.name===vk).properties.full;
+function legendHTML(){let h="";for(let i=0;i<=LGMAX;i++)h+=`<div><i style="background:${COL[i]}"></i>${LAB[i]}</div>`;return h}
+function render(fast){
+  if(!REG.length)return;const cv=$("map"),W=cv.parentElement.clientWidth,bb=bboxOf(view),kx=Math.cos((bb[1]+bb[3])/2*Math.PI/180);
+  const asp=(bb[2]-bb[0])*kx/(bb[3]-bb[1]);const full=$('mc').classList.contains('full');const H=full?Math.max(200,innerHeight-$('vh').offsetHeight-$('lg').offsetHeight-36):Math.round(Math.min(Math.max(W/asp+16,innerHeight*.52,240),innerHeight*.72));
+  const dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px";
+  const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+  cur=draw(ctx,W,H,view,dpr>1?1.5:1,{mark:mark&&mark.region===view?mark:null,z:VP.z,cx:VP.z>1?VP.cx:null,cy:VP.z>1?VP.cy:null});
+  if(!fast){$("vn").textContent=nameOf(view);$("back").style.display=view==="uz"?"none":"block";$("lg").innerHTML=legendHTML();tableHTML()}}
+function tableHTML(){const t=$("tb");if(view==="uz"){t.style.display="none";return}
+  const ds=DIS.filter(f=>f.properties.region===view&&f.v!=null).sort((a,b)=>a.properties.name.localeCompare(b.properties.name));
+  if(!ds.length){t.style.display="none";return}
+  const avg=ds.reduce((s,f)=>s+f.v,0)/ds.length,mx=ds.reduce((a,f)=>f.v>a.v?f:a);
+  t.style.display="block";t.innerHTML=`<h3>${nameOf(view)}: o'rtacha ${avg.toFixed(1)} mm, eng ko'p — ${mx.properties.name} (${mx.v.toFixed(1)} mm)</h3><div class="ch">`+
+    ds.map(f=>`<span><i style="background:${COL[cls(f.v)]}"></i>${f.properties.name}<b>${f.v.toFixed(1)}</b></span>`).join("")+"</div>"}
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3500)}
+function locate(lat,lon,label,keep){
+  const r=find(REG,lon,lat);if(!r){toast("Bu joy O'zbekiston hududidan tashqarida.");return}
+  const d=find(DIS,lon,lat);mark={lat,lon,label,region:r.properties.name};if(!keep||view!==r.properties.name)VP={z:1,cx:null,cy:null};view=r.properties.name;render();
+  const v=idwAt(lat,lon),i=$("info");i.style.display="block";
+  i.innerHTML=`📍 <b>${label}</b><br>${r.properties.full}${d?", "+d.properties.name:""}<br>Kutilayotgan yog'in (${RAIN.days} kun): <b>≈ ${v.toFixed(1)} mm</b>`+(d&&d.v!=null?`<br>${d.properties.name} bo'yicha: <b>${d.v.toFixed(1)} mm</b>`:"");
+  $("map").scrollIntoView({behavior:"smooth",block:"nearest"})}
+function rangeTitle(s,e){const a=new Date(s+"T00:00:00"),b=new Date(e+"T00:00:00");
+  const t=a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()}-${OY[b.getMonth()]}`:`${a.getDate()}-${OY[a.getMonth()]} – ${b.getDate()}-${OY[b.getMonth()]}`;
+  return t+" kunlari kutilayotgan yog'in miqdori"}
+
+/* ---------- qidiruv ---------- */
+const norm=s=>s.toLowerCase().replace(/[’'`ʻʼ‘]/g,"");
+function showSg(items){const s=$("sg");s.innerHTML="";if(!items.length){s.style.display="none";return}
+  items.forEach(it=>{const d=document.createElement("div");d.innerHTML=`${it.label}<small>${it.sub||""}</small>`;d.onclick=()=>{s.style.display="none";$("q").value=it.label;locate(it.lat,it.lon,it.label)};s.appendChild(d)});s.style.display="block"}
+async function search(q){q=q.trim();if(q.length<2)return showSg([]);const n=norm(q),items=[];
+  DIS.forEach(f=>{if(items.length<4&&norm(f.properties.name).includes(n))items.push({label:f.properties.name+" tumani",sub:f.properties.region,lat:f.properties.lat,lon:f.properties.lon})});
+  REG.forEach(f=>{if(norm(f.properties.full).includes(n))items.unshift({label:f.properties.full,sub:"Viloyat markazi: "+f.properties.city,lat:f.properties.lat,lon:f.properties.lon})});
+  showSg(items);
+  try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=uz&accept-language=uz&q="+encodeURIComponent(q));
+    (await r.json()).forEach(x=>items.push({label:x.name||x.display_name.split(",")[0],sub:x.display_name,lat:+x.lat,lon:+x.lon}));showSg(items.slice(0,9))}catch(e){}}
+let st;$("q").addEventListener("input",e=>{clearTimeout(st);st=setTimeout(()=>search(e.target.value),600)});
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter"){clearTimeout(st);search(e.target.value)}});
+document.addEventListener("click",e=>{if(!e.target.closest(".sw"))$("sg").style.display="none"});
+$("loc").onclick=()=>{if(!navigator.geolocation)return toast("Brauzer joylashuvni qo'llamaydi.");
+  navigator.geolocation.getCurrentPosition(p=>locate(p.coords.latitude,p.coords.longitude,"Mening joylashuvim"),()=>toast("Joylashuv aniqlanmadi. Ruxsat bering."),{enableHighAccuracy:true,timeout:10000})};
+$("back").onclick=()=>{view="uz";mark=null;VP={z:1,cx:null,cy:null};$("info").style.display="none";render()};
+const ptrs=new Map(),cv0=$("map");let moved=false,pd=0;
+const sched=()=>{if(!sched.r)sched.r=requestAnimationFrame(()=>{sched.r=0;render(true)})};
+const pdist=()=>{const a=[...ptrs.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+cv0.addEventListener("pointerdown",e=>{cv0.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});if(ptrs.size===1)moved=false;else{moved=true;pd=pdist()}});
+cv0.addEventListener("pointermove",e=>{const p=ptrs.get(e.pointerId);if(!p||!cur)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(Math.hypot(p.x-p.sx,p.y-p.sy)>6)moved=true;
+  if(ptrs.size===2){const d=pdist();VP.z=Math.min(12,Math.max(1,VP.z*d/pd));pd=d;sched()}
+  else if(moved&&VP.z>1){VP.cx=(VP.cx!=null?VP.cx:cur.cx)-dx/(cur.kx*cur.sc);VP.cy=(VP.cy!=null?VP.cy:cur.cy)+dy/cur.sc;sched()}});
+const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+  if(!moved&&ptrs.size===0&&cur&&e.type==="pointerup"){const r=cv0.getBoundingClientRect(),q=cur.inv((e.clientX-r.left)*cur.W/r.width,(e.clientY-r.top)*cur.H/r.height);locate(q[1],q[0],"Tanlangan nuqta",true)}};
+cv0.addEventListener("pointerup",up);cv0.addEventListener("pointercancel",up);
+cv0.addEventListener("wheel",e=>{e.preventDefault();VP.z=Math.min(12,Math.max(1,VP.z*(e.deltaY<0?1.2:1/1.2)));sched()},{passive:false});
+$("zi").onclick=()=>{VP.z=Math.min(12,VP.z*1.6);render(true)};
+$("zo").onclick=()=>{VP.z=Math.max(1,VP.z/1.6);render(true)};
+$("zf").onclick=()=>{const c=$("mc").classList.toggle("full");$("zf").textContent=c?"✕":"⛶";document.body.style.overflow=c?"hidden":"";VP={z:1,cx:null,cy:null};render()};
+$("zr").onclick=()=>{VP={z:1,cx:null,cy:null};render(true)};
+addEventListener("resize",()=>{clearTimeout(render.t);render.t=setTimeout(render,200)});
+
+/* ---------- yuklab olish (PNG) ---------- */
+$("dl").onclick=()=>{const l=$("ol");l.innerHTML="";
+  [["uz","O'zbekiston bo'yicha"],...REG.map(f=>[f.properties.name,f.properties.full])].forEach(([k,t])=>{const b=document.createElement("button");b.className="btn";b.textContent=t;b.onclick=()=>{$("ov").style.display="none";exportPNG(k)};l.appendChild(b)});
+  $("ov").style.display="flex"};
+$("oc").onclick=()=>$("ov").style.display="none";
+function exportPNG(vk){
+  const W=900,bb=bboxOf(vk),kx=Math.cos((bb[1]+bb[3])/2*Math.PI/180),asp=(bb[2]-bb[0])*kx/(bb[3]-bb[1]);
+  const mh=Math.round(Math.min(Math.max(W/asp+28,400),1100)),top=96,bot=110,H=top+mh+bot,c=document.createElement("canvas");
+  c.width=W*2;c.height=H*2;const ctx=c.getContext("2d");ctx.scale(2,2);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+  const lg=$("logo");let x0=18;if(lg.complete&&lg.naturalWidth){ctx.drawImage(lg,16,16,56,56);x0=84}
+  ctx.textAlign="left";ctx.textBaseline="top";ctx.fillStyle="#111";ctx.font="700 25px system-ui,sans-serif";ctx.fillText($("ttl").textContent,x0,16);
+  ctx.font="600 19px system-ui,sans-serif";ctx.fillStyle="#2259a8";ctx.fillText(nameOf(vk),x0,52);
+  ctx.save();ctx.translate(0,top);ctx.beginPath();ctx.rect(0,0,W,mh);ctx.clip();
+  draw(ctx,W,mh,vk,2,{mark:mark&&mark.region===vk?mark:null});ctx.restore();
+  const n=LGMAX+1,bw=(W-60)/n,ly=top+mh+14;
+  for(let i=0;i<n;i++){ctx.fillStyle=COL[i];ctx.fillRect(30+i*bw,ly,bw,18);ctx.strokeStyle="#556";ctx.lineWidth=1;ctx.strokeRect(30+i*bw,ly,bw,18);
+    ctx.fillStyle="#333";ctx.font="13px system-ui,sans-serif";ctx.textAlign="center";ctx.fillText(LAB[i],30+i*bw+bw/2,ly+24)}
+  ctx.textAlign="left";ctx.fillStyle="#555";ctx.font="13px system-ui,sans-serif";ctx.fillText("Yog'in miqdori, mm ("+RAIN.days+" kunlik yig'indi). Manba: Open-Meteo, "+RAIN.models.length+" modelli median ("+RAIN.models.join(", ")+"). "+$("ft").dataset.upd,30,ly+52);
+  c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="yogin_"+vk.replace(/[^a-z]/gi,"")+"_"+RAIN.start+".png";a.click()},"image/png")}
+
+/* ---------- yuklash ---------- */
+(async()=>{try{
+  const j=u=>fetch(u+"?v="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});
+  const [r,d,rain]=await Promise.all([j("data/regions.json"),j("data/districts.json"),j("data/rain.json")]);
+  REG=r.features;DIS=d.features;RAIN=rain;REG.forEach(prep);DIS.forEach((f,i)=>{prep(f);f.v=RAIN.mm[i]});
+  PTS=DIS.filter(f=>f.v!=null).map(f=>({lat:f.properties.lat,lon:f.properties.lon,v:f.v}));
+  LGMAX=Math.max(9,cls(Math.max(...PTS.map(p=>p.v))));
+  $("ttl").textContent=rangeTitle(RAIN.start,RAIN.end);
+  const u=new Date(RAIN.updated).toLocaleString("ru-RU",{timeZone:"Asia/Tashkent",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  $("ft").dataset.upd="Yangilangan: "+u;
+  $("ft").textContent="Yangilangan: "+u+" (Toshkent vaqti). Manba: Open-Meteo, "+RAIN.models.length+" ta model ("+RAIN.models.join(", ")+") medianasi. Xarita tuman nuqtalari asosida interpolyatsiya qilingan.";
+  render();
+}catch(e){$("ttl").textContent="Ma'lumot topilmadi";toast("data/ fayllari hali yaratilmagan. GitHub Actions'da 'update' ni ishga tushiring.")}})();
+</script></body></html>
