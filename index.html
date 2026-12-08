@@ -83,40 +83,29 @@ function find(list,x,y){let r=null;for(const f of list)if(inFeat(f,x,y)&&(!r||f.
 function bboxOf(vk){const fs=vk==="uz"?REG:REG.filter(f=>f.properties.name===vk);const b=[1e9,1e9,-1e9,-1e9];
   fs.forEach(f=>{b[0]=Math.min(b[0],f.bb[0]);b[1]=Math.min(b[1],f.bb[1]);b[2]=Math.max(b[2],f.bb[2]);b[3]=Math.max(b[3],f.bb[3])});return b}
 
-/* ---------- interpolyatsiya: SW–NE oval, keng yoyilish + cho‘qqilarni saqlash ---------- */
-/* Ikki masshtab birga ishlaydi:
-   - lokal qatlam kuchli yog‘in maksimumlarini pasaytirib yubormaydi;
-   - keng qatlam qo‘shni yacheykalar va alohida yog‘in maydonlarini bog‘laydi.
-   Har ikkisi ham faqat mavjud prognoz nuqtalaridan hisoblanadi. */
-const K_LOCAL=12, K_WIDE=36, ANISO=2.8;
-const POWER_LOCAL=2.0, POWER_WIDE=1.15;
-function idwLayer(lon,lat,kx,K,POWER){
-  const near=[];
-  const rt=Math.SQRT1_2;
+/* ---------- Windy-uslubidagi uzluksiz, yo‘nalishli interpolyatsiya ---------- */
+/* Windy'ning ichki algoritmi ochiq emas; bu yerda unga yaqin vizual yondashuv:
+   bitta uzluksiz anizotrop IDW maydoni. Ta’sir oqim o‘qi bo‘ylab uzun,
+   unga ko‘ndalang esa torroq. Maksimum nuqtaning o‘zida manba qiymati saqlanadi. */
+const K_FLOW=48, FLOW_ANISO=4.2, FLOW_POWER=1.8;
+function idw(lon,lat,kx){
+  const near=[],rt=Math.SQRT1_2;
   for(let n=0;n<PTS.length;n++){
     const p=PTS[n],dx=(p.lon-lon)*kx,dy=p.lat-lat;
-    // SW–NE yo‘nalishidagi cho‘zinchoq oval masofa
-    const along=(dx+dy)*rt, across=(dy-dx)*rt;
-    const d=(along*along)/(ANISO*ANISO)+across*across;
+    // Janubi-g‘arb → shimoli-sharq yo‘nalishidagi oqim o‘qi
+    const along=(dx+dy)*rt,across=(dy-dx)*rt;
+    const d=(along*along)/(FLOW_ANISO*FLOW_ANISO)+across*across;
     near.push({d,v:p.v});
   }
   near.sort((a,b)=>a.d-b.d);
   if(!near.length)return 0;
   if(near[0].d<1e-10)return near[0].v;
   let sum=0,ws=0;
-  for(let i=0;i<Math.min(K,near.length);i++){
-    const q=1/Math.pow(Math.max(near[i].d,1e-12),POWER/2);
+  for(let i=0;i<Math.min(K_FLOW,near.length);i++){
+    const q=1/Math.pow(Math.max(near[i].d,1e-10),FLOW_POWER/2);
     sum+=q*near[i].v;ws+=q;
   }
   return ws?sum/ws:near[0].v;
-}
-function idw(lon,lat,kx){
-  const local=idwLayer(lon,lat,kx,K_LOCAL,POWER_LOCAL);
-  const wide=idwLayer(lon,lat,kx,K_WIDE,POWER_WIDE);
-  // Ikki maydonni aralashtirib maksimumni pasaytirmaymiz:
-  // keng, SW–NE yo‘nalishli qatlam faqat lokal qiymatdan yuqori bo‘lsa bog‘lanishni to‘ldiradi.
-  // Natija mavjud nuqtalarning eng yuqori qiymatidan oshmaydi.
-  return Math.max(local,wide);
 }
 const idwAt=(lat,lon)=>idw(lon,lat,Math.cos(lat*Math.PI/180));
 
@@ -132,7 +121,7 @@ function draw(ctx,W,H,vk,rr,opt){
   const T={inv,W,H,sc,kx,cx,cy};if(!PTS.length)return T;
   const clip=new Path2D();feats.forEach(f=>featPath(f,X,Y,clip));
   // raster
-  const w=Math.round(W*rr),h=Math.round(H*rr),S=4,gw=Math.ceil(w/S)+2,gh=Math.ceil(h/S)+2,G=new Float32Array(gw*gh);
+  const w=Math.round(W*rr),h=Math.round(H*rr),S=2,gw=Math.ceil(w/S)+2,gh=Math.ceil(h/S)+2,G=new Float32Array(gw*gh);
   for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const q=inv(i*S/rr,j*S/rr);G[j*gw+i]=idw(q[0],q[1],kx)}
   const off=document.createElement("canvas");off.width=w;off.height=h;const oc=off.getContext("2d"),img=oc.createImageData(w,h),d=img.data;
   for(let y=0;y<h;y++){const gy=y/S,j=gy|0,fy=gy-j;for(let x=0;x<w;x++){const gx=x/S,i=gx|0,fx=gx-i,k=j*gw+i;
