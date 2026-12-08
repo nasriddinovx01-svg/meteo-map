@@ -84,9 +84,9 @@ function bboxOf(vk){const fs=vk==="uz"?REG:REG.filter(f=>f.properties.name===vk)
   fs.forEach(f=>{b[0]=Math.min(b[0],f.bb[0]);b[1]=Math.min(b[1],f.bb[1]);b[2]=Math.max(b[2],f.bb[2]);b[3]=Math.max(b[3],f.bb[3])});return b}
 
 /* ---------- interpolyatsiya: janubi-g‘arb–shimoli-sharq yo‘nalishida oval IDW ---------- */
-/* Ta’sir ellipsi SW–NE o‘qi bo‘ylab cho‘zilgan: bu hududning asosiy
-   namlik/yog‘in gradientini hisobga oluvchi yumshoqroq fazoviy silliqlashdir. */
-const K=14, ANISO=2.4, POWER=1.6;
+/* Kengroq ta’sir radiusi va kuchliroq qo‘shni nuqtalar bog‘lanishi;
+   oval SW–NE yo‘nalishida saqlanadi. */
+const K=28, ANISO=2.0, POWER=1.15;
 const bd=new Float64Array(K),bv=new Float64Array(K);
 function idw(lon,lat,kx){
   bd.fill(Infinity);
@@ -126,7 +126,7 @@ function draw(ctx,W,H,vk,rr,opt){
   const T={inv,W,H,sc,kx,cx,cy};if(!PTS.length)return T;
   const clip=new Path2D();feats.forEach(f=>featPath(f,X,Y,clip));
   // raster
-  const w=Math.round(W*rr),h=Math.round(H*rr),S=6,gw=Math.ceil(w/S)+2,gh=Math.ceil(h/S)+2,G=new Float32Array(gw*gh);
+  const w=Math.round(W*rr),h=Math.round(H*rr),S=4,gw=Math.ceil(w/S)+2,gh=Math.ceil(h/S)+2,G=new Float32Array(gw*gh);
   for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const q=inv(i*S/rr,j*S/rr);G[j*gw+i]=idw(q[0],q[1],kx)}
   const off=document.createElement("canvas");off.width=w;off.height=h;const oc=off.getContext("2d"),img=oc.createImageData(w,h),d=img.data;
   for(let y=0;y<h;y++){const gy=y/S,j=gy|0,fy=gy-j;for(let x=0;x<w;x++){const gx=x/S,i=gx|0,fx=gx-i,k=j*gw+i;
