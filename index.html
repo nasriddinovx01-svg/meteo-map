@@ -83,13 +83,35 @@ function find(list,x,y){let r=null;for(const f of list)if(inFeat(f,x,y)&&(!r||f.
 function bboxOf(vk){const fs=vk==="uz"?REG:REG.filter(f=>f.properties.name===vk);const b=[1e9,1e9,-1e9,-1e9];
   fs.forEach(f=>{b[0]=Math.min(b[0],f.bb[0]);b[1]=Math.min(b[1],f.bb[1]);b[2]=Math.max(b[2],f.bb[2]);b[3]=Math.max(b[3],f.bb[3])});return b}
 
-/* ---------- interpolyatsiya (IDW, 8 ta eng yaqin tuman nuqtasi) ---------- */
-const K=8,bd=new Float64Array(K),bv=new Float64Array(K);
-function idw(lon,lat,kx){bd.fill(Infinity);
-  for(let n=0;n<PTS.length;n++){const p=PTS[n],dx=(p.lon-lon)*kx,dy=p.lat-lat,d=dx*dx+dy*dy;
-    if(d<bd[K-1]){let i=K-1;while(i>0&&bd[i-1]>d){bd[i]=bd[i-1];bv[i]=bv[i-1];i--}bd[i]=d;bv[i]=p.v}}
-  if(bd[0]<1e-9)return bv[0];let s=0,w=0;
-  for(let i=0;i<K;i++){if(bd[i]===Infinity)break;const q=1/bd[i];s+=q*bv[i];w+=q}return s/w}
+/* ---------- interpolyatsiya: janubi-g‘arb–shimoli-sharq yo‘nalishida oval IDW ---------- */
+/* Ta’sir ellipsi SW–NE o‘qi bo‘ylab cho‘zilgan: bu hududning asosiy
+   namlik/yog‘in gradientini hisobga oluvchi yumshoqroq fazoviy silliqlashdir. */
+const K=14, ANISO=2.4, POWER=1.6;
+const bd=new Float64Array(K),bv=new Float64Array(K);
+function idw(lon,lat,kx){
+  bd.fill(Infinity);
+  const rt=Math.SQRT1_2;
+  for(let n=0;n<PTS.length;n++){
+    const p=PTS[n],dx=(p.lon-lon)*kx,dy=p.lat-lat;
+    /* O‘q: janubi-g‘arbdan shimoli-sharqqa (taxminan 45°).
+       ANISO qiymati katta bo‘lsa, oval shu yo‘nalishda uzunroq bo‘ladi. */
+    const along=(dx+dy)*rt, across=(dy-dx)*rt;
+    const d=(along*along)/(ANISO*ANISO)+across*across;
+    if(d<bd[K-1]){
+      let i=K-1;
+      while(i>0&&bd[i-1]>d){bd[i]=bd[i-1];bv[i]=bv[i-1];i--}
+      bd[i]=d;bv[i]=p.v;
+    }
+  }
+  if(bd[0]<1e-9)return bv[0];
+  let s=0,w=0;
+  for(let i=0;i<K;i++){
+    if(bd[i]===Infinity)break;
+    const q=1/Math.pow(bd[i],POWER/2);
+    s+=q*bv[i];w+=q;
+  }
+  return s/w;
+}
 const idwAt=(lat,lon)=>idw(lon,lat,Math.cos(lat*Math.PI/180));
 
 /* ---------- chizish ---------- */
