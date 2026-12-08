@@ -66,7 +66,7 @@ canvas{width:100%;display:block;cursor:crosshair;touch-action:none}
 const OY=["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
 const EDGES=[0,1,3,5,10,15,20,30,40,50,70,100,150];
 const LAB=["<1","1–3","3–5","5–10","10–15","15–20","20–30","30–40","40–50","50–70","70–100","100–150",">150"];
-const COL=["#ffffff","#e1f1d0","#c3e6b0","#9ad78b","#67c27b","#2ca561","#27a5b1","#2b8ccb","#2259a8","#13336e","#4b2a86","#8c1c72","#c4163c"];
+const COL=["#ffffff","#cfeab6","#9fdb86","#5fc064","#2a9f4e","#08784a","#1aa3b8","#2a85d6","#2150b0","#16296b","#6a2a9a","#a81f78","#d0123a"];
 const RGB=COL.map(h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)));
 const cls=v=>{let i=0;while(i+1<EDGES.length&&v>=EDGES[i+1])i++;return i};
 const $=id=>document.getElementById(id);
@@ -144,12 +144,66 @@ function fieldAt(lon,lat){
 }
 const idwAt=(lat,lon)=>fieldAt(lon,lat);   // eski nom saqlandi (marker/info uchun)
 
-/* Uzluksiz rang shkalasi: har bir sinf rangi o‘z oralig‘ining o‘rtasida turadi */
-const LUT_N=2048,LUT_MAX=160,LUT_S=LUT_N/LUT_MAX,LUT=new Uint8Array(LUT_N*3);
-(function(){const an=[0];for(let i=1;i<EDGES.length-1;i++)an.push((EDGES[i]+EDGES[i+1])/2);an.push(EDGES[EDGES.length-1]+10);
-  for(let k=0;k<LUT_N;k++){const v=k/LUT_S;let i=0;while(i+1<an.length-1&&v>=an[i+1])i++;
-    const t=Math.min(1,Math.max(0,(v-an[i])/(an[i+1]-an[i]))),a=RGB[i],b=RGB[Math.min(i+1,RGB.length-1)];
-    for(let c=0;c<3;c++)LUT[k*3+c]=Math.round(a[c]+(b[c]-a[c])*t)}})();
+/* Aniq (diskret) sinflar: har bir yog‘in oralig‘i o‘z rangida, chegaralari tiniq */
+const LUT_N=2560,LUT_MAX=160,LUT_S=LUT_N/LUT_MAX,LUT=new Uint8Array(LUT_N*3);
+(function(){for(let k=0;k<LUT_N;k++){const c=RGB[cls(k/LUT_S)];LUT[k*3]=c[0];LUT[k*3+1]=c[1];LUT[k*3+2]=c[2]}})();
+
+/* ---------- Oqim yo‘nalishi: janubi-g‘arbdan shimoli-sharqqa ---------- */
+const AZ=Math.PI/4;       // oqim o‘qi (JG → SH)
+const SIG_ALONG=0.45;     // o‘q bo‘ylab yoyilish, daraja (kattaroq = uzunroq yoyilma)
+const SIG_ACROSS=0.10;    // o‘qqa ko‘ndalang yoyilish (kichik = yog‘in qismlari aniq ajraladi)
+const SHIFT_DEG=0.25;     // yog‘in o‘zagini shimoli-sharqqa surish, daraja (~25 km)
+function bil(F,nx,ny,gx,gy){gx=Math.min(Math.max(gx,0),nx-1.001);gy=Math.min(Math.max(gy,0),ny-1.001);
+  const i=gx|0,j=gy|0,fx=gx-i,fy=gy-j,k=j*nx+i;return(F[k]*(1-fx)+F[k+1]*fx)*(1-fy)+(F[k+nx]*(1-fx)+F[k+nx+1]*fx)*fy}
+function dirSmooth(F,nx,ny,step,ui,uj,sig){
+  const n=Math.ceil(2.8*sig/step),w=[];let sw=0;for(let m=-n;m<=n;m++){const q=Math.exp(-(m*step)*(m*step)/(2*sig*sig));w.push(q);sw+=q}
+  const O=new Float32Array(nx*ny);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let a=0;for(let m=-n;m<=n;m++)a+=w[m+n]*bil(F,nx,ny,i+m*step*ui,j+m*step*uj);O[j*nx+i]=a/sw}
+  return O}
+function anisoPost(){
+  if(!FG)return;const{nx,ny,F,step}=FG,ky=Math.cos(41.3*Math.PI/180);
+  const ui=Math.cos(AZ)/ky/step,uj=Math.sin(AZ)/step,pi=-Math.sin(AZ)/ky/step,pj=Math.cos(AZ)/step;
+  let A=new Float32Array(nx*ny);   // 1) shimoli-sharqqa surish
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)A[j*nx+i]=bil(F,nx,ny,i-SHIFT_DEG*ui,j-SHIFT_DEG*uj);
+  A=dirSmooth(A,nx,ny,step,ui,uj,SIG_ALONG);       // 2) o‘q bo‘ylab cho‘zish
+  A=dirSmooth(A,nx,ny,step,pi,pj,SIG_ACROSS);      // 3) ko‘ndalangiga biroz yumshatish
+  for(let k=0;k<A.length;k++)if(A[k]<0)A[k]=0;FG.F=A}
+const _bf=buildField;buildField=function(){_bf();anisoPost()};
+
+/* ---------- Izoliniyalar (marching squares) + raqamlar ---------- */
+function chain(segs){const adj=new Map();segs.forEach((q,k)=>{for(const e of q){let a=adj.get(e);if(!a){a=[];adj.set(e,a)}a.push(k)}});
+  const used=new Uint8Array(segs.length),lines=[];
+  const walk=(k0,e0)=>{const line=[e0];let k=k0,e=e0;for(;;){used[k]=1;const q=segs[k],o=q[0]===e?q[1]:q[0];line.push(o);
+    const nx=(adj.get(o)||[]).find(z=>!used[z]);if(nx===undefined)break;k=nx;e=o}return line};
+  for(const[e,ks]of adj)if(ks.length===1&&!used[ks[0]])lines.push(walk(ks[0],e));
+  for(let k=0;k<segs.length;k++)if(!used[k])lines.push(walk(k,segs[k][0]));return lines}
+function isolines(ctx,G,gw,gh,sx,levels,inside,fs,LB,W,H){
+  let gmin=1e9,gmax=-1e9;for(let k=0;k<G.length;k++){const v=G[k];if(v<gmin)gmin=v;if(v>gmax)gmax=v}
+  const lp=[];
+  for(const L of levels){if(L<=gmin||L>gmax)continue;const segs=[];
+    for(let j=0;j<gh-1;j++)for(let i=0;i<gw-1;i++){const k=j*gw+i,m=(G[k]>=L?1:0)|(G[k+1]>=L?2:0)|(G[k+gw+1]>=L?4:0)|(G[k+gw]>=L?8:0);if(m===0||m===15)continue;
+      const T=k*2,B=(k+gw)*2,Lf=k*2+1,R=(k+1)*2+1;
+      switch(m){case 1:case 14:segs.push([Lf,T]);break;case 2:case 13:segs.push([T,R]);break;case 3:case 12:segs.push([Lf,R]);break;
+        case 4:case 11:segs.push([R,B]);break;case 5:segs.push([Lf,T],[R,B]);break;case 6:case 9:segs.push([T,B]);break;
+        case 7:case 8:segs.push([Lf,B]);break;case 10:segs.push([T,R],[Lf,B]);break}}
+    const pos=e=>{const b=e>>1,i=b%gw,j=(b-i)/gw;if(e&1){const t=(L-G[b])/(G[b+gw]-G[b]);return[i*sx,(j+t)*sx]}const t=(L-G[b])/(G[b+1]-G[b]);return[(i+t)*sx,j*sx]};
+    ctx.lineJoin="round";ctx.lineCap="round";ctx.strokeStyle="rgba(10,20,30,.85)";ctx.lineWidth=L>=10?1.15:.85;ctx.beginPath();
+    for(const ln of chain(segs)){if(ln.length<3)continue;const closed=ln[0]===ln[ln.length-1];let p=ln.map(pos);
+      for(let it=0;it<2;it++){const q=[],n=p.length;for(let k=0;k<n-1;k++){const a=p[k],b=p[k+1];q.push([.75*a[0]+.25*b[0],.75*a[1]+.25*b[1]],[.25*a[0]+.75*b[0],.25*a[1]+.75*b[1]])}
+        if(closed)q.push(q[0]);else{q.unshift(p[0]);q.push(p[n-1])}p=q}
+      p.forEach((c,k)=>k?ctx.lineTo(c[0],c[1]):ctx.moveTo(c[0],c[1]));lp.push([L,p])}
+    ctx.stroke()}
+  ctx.font="700 "+fs+"px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  for(const[L,p]of lp){const cum=[0];for(let k=1;k<p.length;k++)cum.push(cum[k-1]+Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]));
+    const tot=cum[cum.length-1];if(tot<80)continue;const txt=String(L),tw=ctx.measureText(txt).width;
+    const ds=[];if(tot<320)ds.push(tot/2);else for(let d=130;d<tot-60;d+=260)ds.push(d);
+    for(const d of ds){let k=1;while(k<cum.length-1&&cum[k]<d)k++;const q=p[k],a=p[Math.max(0,k-3)],b=p[Math.min(p.length-1,k+3)];
+      let ang=Math.atan2(b[1]-a[1],b[0]-a[0]);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;
+      const x=q[0],y=q[1],hx=Math.cos(ang)*tw/2,hy=Math.sin(ang)*tw/2;
+      if(x<tw||y<fs||x>W-tw||y>H-fs)continue;if(!inside(x,y)||!inside(x-hx,y-hy)||!inside(x+hx,y+hy))continue;
+      if(LB.some(l=>Math.hypot(l[0]-x,l[1]-y)<70))continue;
+      ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.lineWidth=3.2;ctx.strokeStyle="rgba(255,255,255,.95)";ctx.strokeText(txt,0,0);ctx.fillStyle="#0a141e";ctx.fillText(txt,0,0);ctx.restore();
+      LB.push([x,y,x-tw/2-2,y-fs/2-2,x+tw/2+2,y+fs/2+2])}}}
 
 /* ---------- chizish ---------- */
 function featPath(f,X,Y,path){path=path||new Path2D();f.polys.forEach(p=>p.forEach(r=>{r.forEach((c,i)=>i?path.lineTo(X(c[0]),Y(c[1])):path.moveTo(X(c[0]),Y(c[1])));path.closePath()}));return path}
@@ -171,12 +225,13 @@ function draw(ctx,W,H,vk,rr,opt){
     d[o]=LUT[li];d[o+1]=LUT[li+1];d[o+2]=LUT[li+2];d[o+3]=255}}
   oc.putImageData(img,0,0);
   ctx.save();ctx.clip(clip,"evenodd");ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,W,H);
+  const LBOX=[];isolines(ctx,G,gw,gh,S/rr,EDGES.slice(1),(x,y)=>{const q=inv(x,y);return feats.some(f=>inFeat(f,q[0],q[1]))},vk==="uz"?10:9,LBOX,W,H);
   ctx.lineJoin="round";
   if(vk!=="uz"){ctx.strokeStyle="rgba(0,0,0,.45)";ctx.lineWidth=.8;DIS.filter(f=>f.properties.region===vk).forEach(f=>ctx.stroke(featPath(f,X,Y)))}
   ctx.restore();
   ctx.strokeStyle="#111";ctx.lineWidth=vk==="uz"?1.6:2.6;feats.forEach(f=>ctx.stroke(featPath(f,X,Y)));
   // yozuvlar
-  const placed=[];
+  const placed=LBOX.map(l=>[l[2],l[3],l[4],l[5]]);
   const put=(lines,x,y,fs,order,bold,force)=>{ctx.font=(bold?"700 ":"")+fs+"px system-ui,sans-serif";
     const tw=Math.max(...lines.map(t=>ctx.measureText(t).width)),th=lines.length*(fs+1);let pos=null;
     for(const o of order){const bx=o==="c"?x-tw/2:o==="r"?x+6:o==="l"?x-6-tw:x-tw/2,by=o==="t"?y-6-th:o==="b"?y+6:y-th/2;
