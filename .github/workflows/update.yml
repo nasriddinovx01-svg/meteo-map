@@ -19,7 +19,7 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Chegaralar (faqat birinchi marta)
         run: |
-          if [ ! -f data/geo_v3.txt ]; then python build_geo.py; fi
+          if [ ! -f data/geo_v4.txt ]; then python build_geo.py; fi
       - name: Yog'in ma'lumoti
         run: python update_rain.py
       - name: Saqlash
