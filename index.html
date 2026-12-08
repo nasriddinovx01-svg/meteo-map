@@ -83,13 +83,44 @@ function find(list,x,y){let r=null;for(const f of list)if(inFeat(f,x,y)&&(!r||f.
 function bboxOf(vk){const fs=vk==="uz"?REG:REG.filter(f=>f.properties.name===vk);const b=[1e9,1e9,-1e9,-1e9];
   fs.forEach(f=>{b[0]=Math.min(b[0],f.bb[0]);b[1]=Math.min(b[1],f.bb[1]);b[2]=Math.max(b[2],f.bb[2]);b[3]=Math.max(b[3],f.bb[3])});return b}
 
-/* ---------- Windyga yaqin silliq, radial va yaqin maksimumlarni bog‘lovchi interpolyatsiya ----------
-   IDW asosiy maydonni beradi. Radial Gauss aralashmasi yaqin stansiyalar
-   orasidagi keskin uzilishlarni yumshatib, kuchli yog‘in zonalarini bog‘laydi.
-   Sun’iy janubi-g‘arb–shimoli-sharq yo‘nalishi qo‘llanmaydi; nuqta qiymati saqlanadi. */
-const K_FLOW=24, FLOW_POWER=2.0;
-const GAUSS_BLEND=0.58;
-const GAUSS_MIN_RADIUS=0.10, GAUSS_MAX_RADIUS=0.30;
+/* ---------- Yaqin kuchli yog‘in markazlarini TUTASHTIRISH ----------
+   Oddiy IDW fonni hisoblaydi. Faqat bir-biriga yaqin va ikkalasi ham kuchli
+   bo‘lgan stansiyalar orasida tor "ko‘prik" hosil qilinadi.
+   Bu butun maydonni yoymaydi: ko‘prik stansiyalar orasidagi yo‘lak bilangina
+   cheklanadi. Uzoq yoki kuchsiz nuqtalar bir-biriga ulanmaydi. */
+const K_FLOW=16, FLOW_POWER=2.0;
+const BRIDGE_THRESHOLD=20;       // kuchli yog‘in chegarasi, mm
+const BRIDGE_MAX_DISTANCE=0.42;  // faqat yaqin stansiyalar, geografik daraja
+const BRIDGE_WIDTH=0.045;        // tor tutashtirish yo‘lagi
+const BRIDGE_REACH=2.0;          // yo‘lakdan tashqarida ta’sir kesiladi
+let BRIDGES=[];
+
+function buildBridges(){
+  BRIDGES=[];
+  const strong=PTS.filter(p=>p.v>=BRIDGE_THRESHOLD);
+  const used=new Set();
+  for(let i=0;i<strong.length;i++){
+    const a=strong[i],near=[];
+    for(let j=0;j<strong.length;j++){
+      if(i===j)continue;
+      const b=strong[j],dx=(b.lon-a.lon)*Math.cos((a.lat+b.lat)*0.5*Math.PI/180);
+      const dy=b.lat-a.lat,d=Math.hypot(dx,dy);
+      if(d>0 && d<=BRIDGE_MAX_DISTANCE)near.push({b,d});
+    }
+    near.sort((x,y)=>x.d-y.d);
+    // Har bir kuchli markaz faqat eng yaqin 3 ta markaz bilan bog‘lanadi.
+    for(const q of near.slice(0,3)){
+      const b=q.b;
+      const key=[a.lon,a.lat,b.lon,b.lat].join(",");
+      const rev=[b.lon,b.lat,a.lon,a.lat].join(",");
+      if(used.has(key)||used.has(rev))continue;
+      used.add(key);
+      BRIDGES.push({ax:a.lon,ay:a.lat,bx:b.lon,by:b.lat,
+        value:Math.min(a.v,b.v)*0.92});
+    }
+  }
+}
+
 function idw(lon,lat,kx){
   const near=[];
   for(let n=0;n<PTS.length;n++){
@@ -102,25 +133,28 @@ function idw(lon,lat,kx){
 
   let sum=0,ws=0;
   for(let i=0;i<Math.min(K_FLOW,near.length);i++){
-    const q=1/Math.pow(Math.max(near[i].d2,1e-12),FLOW_POWER/2);
-    sum+=q*near[i].v;ws+=q;
+    const w=1/Math.pow(Math.max(near[i].d2,1e-12),FLOW_POWER/2);
+    sum+=w*near[i].v;ws+=w;
   }
   const base=ws?sum/ws:near[0].v;
 
-  let spacing=0,count=0;
-  for(let i=0;i<Math.min(6,near.length);i++){
-    if(near[i].d2>1e-12){spacing+=Math.sqrt(near[i].d2);count++;}
+  // Faqat ikki kuchli nuqta orasidagi tor yo‘lakni to‘ldirish.
+  let connected=base;
+  for(const s of BRIDGES){
+    const midLat=(s.ay+s.by)*0.5;
+    const cos=Math.cos(midLat*Math.PI/180);
+    const ax=s.ax*cos, ay=s.ay, bx=s.bx*cos, by=s.by;
+    const px=lon*cos, py=lat;
+    const vx=bx-ax, vy=by-ay, den=vx*vx+vy*vy;
+    if(!den)continue;
+    const t=Math.max(0,Math.min(1,((px-ax)*vx+(py-ay)*vy)/den));
+    const ex=px-(ax+t*vx),ey=py-(ay+t*vy);
+    const d=Math.hypot(ex,ey);
+    if(d>BRIDGE_WIDTH*BRIDGE_REACH)continue;
+    const bridge=s.value*Math.exp(-0.5*(d/BRIDGE_WIDTH)*(d/BRIDGE_WIDTH));
+    if(bridge>connected)connected=bridge;
   }
-  const localSpacing=count?spacing/count:0.18;
-  const radius=Math.max(GAUSS_MIN_RADIUS,Math.min(GAUSS_MAX_RADIUS,localSpacing*0.82));
-
-  let smoothSum=0,smoothWeight=0;
-  for(let i=0;i<Math.min(12,near.length);i++){
-    const w=Math.exp(-near[i].d2/(2*radius*radius));
-    smoothSum+=w*near[i].v;smoothWeight+=w;
-  }
-  const smooth=smoothWeight?smoothSum/smoothWeight:base;
-  return Math.max(0,base*(1-GAUSS_BLEND)+smooth*GAUSS_BLEND);
+  return connected;
 }
 const idwAt=(lat,lon)=>idw(lon,lat,Math.cos(lat*Math.PI/180));
 /* ---------- chizish ---------- */
@@ -257,6 +291,7 @@ function exportPNG(vk){
   const [r,d,rain]=await Promise.all([j("data/regions.json"),j("data/districts.json"),j("data/rain.json")]);
   REG=r.features;DIS=d.features;RAIN=rain;REG.forEach(prep);DIS.forEach((f,i)=>{prep(f);f.v=RAIN.mm[i]});
   PTS=DIS.filter(f=>f.v!=null).map(f=>({lat:f.properties.lat,lon:f.properties.lon,v:f.v}));
+   buildBridges();
   LGMAX=Math.max(9,cls(Math.max(...PTS.map(p=>p.v))));
   $("ttl").textContent=rangeTitle(RAIN.start,RAIN.end);
   const u=new Date(RAIN.updated).toLocaleString("ru-RU",{timeZone:"Asia/Tashkent",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
