@@ -87,8 +87,8 @@ function bboxOf(vk){const fs=vk==="uz"?REG:REG.filter(f=>f.properties.name===vk)
 /* Keng IDW foniga qo‘shimcha ravishda har bir yog‘in nuqtasining ta’sir maydoni
    oqim o‘qi bo‘ylab cho‘ziladi. Yakuniy qiymat ikki qatlamning kattasi:
    shu sababli yoyilma kengayadi, lekin IDW maksimumlari o‘rtachalashtirib pasaytirilmaydi. */
-const K_FLOW=48, FLOW_ANISO=4.6, FLOW_POWER=1.8;
-const FLOW_WIDTH=1.55, SPREAD_STRENGTH=1.0;
+const K_FLOW=24, FLOW_ANISO=1.9, FLOW_POWER=2.0;
+const FLOW_WIDTH=0.62, SPREAD_STRENGTH=0.48;
 function idw(lon,lat,kx){
   const near=[],rt=Math.SQRT1_2;
   let envelope=0;
