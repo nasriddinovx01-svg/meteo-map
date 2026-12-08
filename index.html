@@ -83,19 +83,25 @@ function find(list,x,y){let r=null;for(const f of list)if(inFeat(f,x,y)&&(!r||f.
 function bboxOf(vk){const fs=vk==="uz"?REG:REG.filter(f=>f.properties.name===vk);const b=[1e9,1e9,-1e9,-1e9];
   fs.forEach(f=>{b[0]=Math.min(b[0],f.bb[0]);b[1]=Math.min(b[1],f.bb[1]);b[2]=Math.max(b[2],f.bb[2]);b[3]=Math.max(b[3],f.bb[3])});return b}
 
-/* ---------- Windy-uslubidagi uzluksiz, yo‘nalishli interpolyatsiya ---------- */
-/* Windy'ning ichki algoritmi ochiq emas; bu yerda unga yaqin vizual yondashuv:
-   bitta uzluksiz anizotrop IDW maydoni. Ta’sir oqim o‘qi bo‘ylab uzun,
-   unga ko‘ndalang esa torroq. Maksimum nuqtaning o‘zida manba qiymati saqlanadi. */
-const K_FLOW=48, FLOW_ANISO=4.2, FLOW_POWER=1.8;
+/* ---------- Windy-uslubidagi keng, yo‘nalishli va maksimumni saqlovchi interpolyatsiya ---------- */
+/* Keng IDW foniga qo‘shimcha ravishda har bir yog‘in nuqtasining ta’sir maydoni
+   oqim o‘qi bo‘ylab cho‘ziladi. Yakuniy qiymat ikki qatlamning kattasi:
+   shu sababli yoyilma kengayadi, lekin IDW maksimumlari o‘rtachalashtirib pasaytirilmaydi. */
+const K_FLOW=64, FLOW_ANISO=6.2, FLOW_POWER=1.8;
+const FLOW_WIDTH=2.4, SPREAD_STRENGTH=1.0;
 function idw(lon,lat,kx){
   const near=[],rt=Math.SQRT1_2;
+  let envelope=0;
   for(let n=0;n<PTS.length;n++){
     const p=PTS[n],dx=(p.lon-lon)*kx,dy=p.lat-lat;
-    // Janubi-g‘arb → shimoli-sharq yo‘nalishidagi oqim o‘qi
+    // Janubi-g‘arb → shimoli-sharq yo‘nalishidagi cho‘zinchoq ta’sir maydoni
     const along=(dx+dy)*rt,across=(dy-dx)*rt;
     const d=(along*along)/(FLOW_ANISO*FLOW_ANISO)+across*across;
     near.push({d,v:p.v});
+    // Maksimumni yoyuvchi, ammo hech qachon manba qiymatini oshirmaydigan konvert
+    const spreadD=(along*along)/(FLOW_ANISO*FLOW_ANISO)+(across*across)/(FLOW_WIDTH*FLOW_WIDTH);
+    const propagated=p.v*Math.exp(-0.5*spreadD)*SPREAD_STRENGTH;
+    if(propagated>envelope)envelope=propagated;
   }
   near.sort((a,b)=>a.d-b.d);
   if(!near.length)return 0;
@@ -105,7 +111,9 @@ function idw(lon,lat,kx){
     const q=1/Math.pow(Math.max(near[i].d,1e-10),FLOW_POWER/2);
     sum+=q*near[i].v;ws+=q;
   }
-  return ws?sum/ws:near[0].v;
+  const interpolated=ws?sum/ws:near[0].v;
+  // Kattaroq qiymat olinadi: kuchli markazlar pasaymaydi, oraliqlar esa ulanadi.
+  return Math.max(interpolated,envelope);
 }
 const idwAt=(lat,lon)=>idw(lon,lat,Math.cos(lat*Math.PI/180));
 
