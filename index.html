@@ -91,7 +91,8 @@ function bboxOf(vk){const fs=vk==="uz"?REG:REG.filter(f=>f.properties.name===vk)
 const K_FLOW=16, FLOW_POWER=2.0;
 const BRIDGE_THRESHOLD=20;       // kuchli yog‘in chegarasi, mm
 const BRIDGE_MAX_DISTANCE=0.42;  // faqat yaqin stansiyalar, geografik daraja
-const BRIDGE_WIDTH=0.045;        // tor tutashtirish yo‘lagi
+const BRIDGE_WIDTH=0.090;        // korridor eni 1 baravar oshirildi (2x)
+const BRIDGE_RADIUS=0.090;       // kuchli yog‘in markazi doirasi 2x kattalashtirildi
 const BRIDGE_REACH=2.0;          // yo‘lakdan tashqarida ta’sir kesiladi
 let BRIDGES=[];
 
@@ -138,8 +139,18 @@ function idw(lon,lat,kx){
   }
   const base=ws?sum/ws:near[0].v;
 
-  // Faqat ikki kuchli nuqta orasidagi tor yo‘lakni to‘ldirish.
+  // Kuchli yog‘in markazlari atrofidagi doira: radius avvalgisidan 2x katta.
   let connected=base;
+  for(const p of PTS){
+    if(p.v<BRIDGE_THRESHOLD)continue;
+    const dx=(lon-p.lon)*kx,dy=lat-p.lat,d=Math.hypot(dx,dy);
+    if(d<=BRIDGE_RADIUS*BRIDGE_REACH){
+      const halo=p.v*Math.exp(-0.5*(d/BRIDGE_RADIUS)*(d/BRIDGE_RADIUS));
+      if(halo>connected)connected=halo;
+    }
+  }
+
+  // Kuchli markazlar orasidagi korridor ham 1x ga kengaytirildi.
   for(const s of BRIDGES){
     const midLat=(s.ay+s.by)*0.5;
     const cos=Math.cos(midLat*Math.PI/180);
