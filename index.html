@@ -83,40 +83,46 @@ function find(list,x,y){let r=null;for(const f of list)if(inFeat(f,x,y)&&(!r||f.
 function bboxOf(vk){const fs=vk==="uz"?REG:REG.filter(f=>f.properties.name===vk);const b=[1e9,1e9,-1e9,-1e9];
   fs.forEach(f=>{b[0]=Math.min(b[0],f.bb[0]);b[1]=Math.min(b[1],f.bb[1]);b[2]=Math.max(b[2],f.bb[2]);b[3]=Math.max(b[3],f.bb[3])});return b}
 
-/* ---------- Windy-uslubidagi keng, yo‘nalishli va maksimumni saqlovchi interpolyatsiya ---------- */
-/* Keng IDW foniga qo‘shimcha ravishda har bir yog‘in nuqtasining ta’sir maydoni
-   oqim o‘qi bo‘ylab cho‘ziladi. Yakuniy qiymat ikki qatlamning kattasi:
-   shu sababli yoyilma kengayadi, lekin IDW maksimumlari o‘rtachalashtirib pasaytirilmaydi. */
-const K_FLOW=24, FLOW_ANISO=1.9, FLOW_POWER=2.0;
-const FLOW_WIDTH=0.62, SPREAD_STRENGTH=0.48;
+/* ---------- Windyga yaqin silliq, radial va yaqin maksimumlarni bog‘lovchi interpolyatsiya ----------
+   IDW asosiy maydonni beradi. Radial Gauss aralashmasi yaqin stansiyalar
+   orasidagi keskin uzilishlarni yumshatib, kuchli yog‘in zonalarini bog‘laydi.
+   Sun’iy janubi-g‘arb–shimoli-sharq yo‘nalishi qo‘llanmaydi; nuqta qiymati saqlanadi. */
+const K_FLOW=24, FLOW_POWER=2.0;
+const GAUSS_BLEND=0.58;
+const GAUSS_MIN_RADIUS=0.10, GAUSS_MAX_RADIUS=0.30;
 function idw(lon,lat,kx){
-  const near=[],rt=Math.SQRT1_2;
-  let envelope=0;
+  const near=[];
   for(let n=0;n<PTS.length;n++){
     const p=PTS[n],dx=(p.lon-lon)*kx,dy=p.lat-lat;
-    // Janubi-g‘arb → shimoli-sharq yo‘nalishidagi cho‘zinchoq ta’sir maydoni
-    const along=(dx+dy)*rt,across=(dy-dx)*rt;
-    const d=(along*along)/(FLOW_ANISO*FLOW_ANISO)+across*across;
-    near.push({d,v:p.v});
-    // Maksimumni yoyuvchi, ammo hech qachon manba qiymatini oshirmaydigan konvert
-    const spreadD=(along*along)/(FLOW_ANISO*FLOW_ANISO)+(across*across)/(FLOW_WIDTH*FLOW_WIDTH);
-    const propagated=p.v*Math.exp(-0.5*spreadD)*SPREAD_STRENGTH;
-    if(propagated>envelope)envelope=propagated;
+    near.push({d2:dx*dx+dy*dy,v:p.v});
   }
-  near.sort((a,b)=>a.d-b.d);
+  near.sort((a,b)=>a.d2-b.d2);
   if(!near.length)return 0;
-  if(near[0].d<1e-10)return near[0].v;
+  if(near[0].d2<1e-12)return near[0].v;
+
   let sum=0,ws=0;
   for(let i=0;i<Math.min(K_FLOW,near.length);i++){
-    const q=1/Math.pow(Math.max(near[i].d,1e-10),FLOW_POWER/2);
+    const q=1/Math.pow(Math.max(near[i].d2,1e-12),FLOW_POWER/2);
     sum+=q*near[i].v;ws+=q;
   }
-  const interpolated=ws?sum/ws:near[0].v;
-  // Kattaroq qiymat olinadi: kuchli markazlar pasaymaydi, oraliqlar esa ulanadi.
-  return Math.max(interpolated,envelope);
+  const base=ws?sum/ws:near[0].v;
+
+  let spacing=0,count=0;
+  for(let i=0;i<Math.min(6,near.length);i++){
+    if(near[i].d2>1e-12){spacing+=Math.sqrt(near[i].d2);count++;}
+  }
+  const localSpacing=count?spacing/count:0.18;
+  const radius=Math.max(GAUSS_MIN_RADIUS,Math.min(GAUSS_MAX_RADIUS,localSpacing*0.82));
+
+  let smoothSum=0,smoothWeight=0;
+  for(let i=0;i<Math.min(12,near.length);i++){
+    const w=Math.exp(-near[i].d2/(2*radius*radius));
+    smoothSum+=w*near[i].v;smoothWeight+=w;
+  }
+  const smooth=smoothWeight?smoothSum/smoothWeight:base;
+  return Math.max(0,base*(1-GAUSS_BLEND)+smooth*GAUSS_BLEND);
 }
 const idwAt=(lat,lon)=>idw(lon,lat,Math.cos(lat*Math.PI/180));
-
 /* ---------- chizish ---------- */
 function featPath(f,X,Y,path){path=path||new Path2D();f.polys.forEach(p=>p.forEach(r=>{r.forEach((c,i)=>i?path.lineTo(X(c[0]),Y(c[1])):path.moveTo(X(c[0]),Y(c[1])));path.closePath()}));return path}
 function draw(ctx,W,H,vk,rr,opt){
