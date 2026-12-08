@@ -191,7 +191,7 @@ function isolines(ctx,G,gw,gh,sx,levels,inside,fs,LB,W,H){
     for(const ln of chain(segs)){if(ln.length<3)continue;const closed=ln[0]===ln[ln.length-1];let p=ln.map(pos);
       for(let it=0;it<2;it++){const q=[],n=p.length;for(let k=0;k<n-1;k++){const a=p[k],b=p[k+1];q.push([.75*a[0]+.25*b[0],.75*a[1]+.25*b[1]],[.25*a[0]+.75*b[0],.25*a[1]+.75*b[1]])}
         if(closed)q.push(q[0]);else{q.unshift(p[0]);q.push(p[n-1])}p=q}
-      p.forEach((c,k)=>k?ctx.lineTo(c[0],c[1]):ctx.moveTo(c[0],c[1]));const ei=EDGES.indexOf(L),label=ei>=0&&ei<EDGES.length-1?EDGES[ei+1]:L;lp.push([label,p])}
+      p.forEach((c,k)=>k?ctx.lineTo(c[0],c[1]):ctx.moveTo(c[0],c[1]));lp.push([L,p])}
     ctx.stroke()}
   ctx.font="700 "+fs+"px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
   for(const[L,p]of lp){const cum=[0];for(let k=1;k<p.length;k++)cum.push(cum[k-1]+Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]));
