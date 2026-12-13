@@ -64,13 +64,13 @@ canvas{width:100%;display:block;cursor:crosshair;touch-action:none}
 <div id="toast"></div>
 <script>
 const OY=["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
-const EDGES=[0,1,3,5,10,15,20,30,40,50,70,100,150];
-const LAB=["<1","1–3","3–5","5–10","10–15","15–20","20–30","30–40","40–50","50–70","70–100","100–150",">150"];
-const COL=["#ffffff","#cfeab6","#9fdb86","#5fc064","#2a9f4e","#08784a","#1aa3b8","#2a85d6","#2150b0","#16296b","#6a2a9a","#a81f78","#d0123a"];
+const EDGES=[0,1,3,5,10,20,30,40,50,70,100,150];
+const LAB=["<1","1–3","3–5","5–10","10–20","20–30","30–40","40–50","50–70","70–100","100–150",">150"];
+const COL=["#ffffff","#cfeab6","#9fdb86","#5fc064","#2a9f4e","#1aa3b8","#2a85d6","#2150b0","#16296b","#6a2a9a","#a81f78","#d0123a"];
 const RGB=COL.map(h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)));
 const cls=v=>{let i=0;while(i+1<EDGES.length&&v>=EDGES[i+1])i++;return i};
 const $=id=>document.getElementById(id);
-let VP={z:1,cx:null,cy:null},REG=[],DIS=[],RAIN=null,PTS=[],view="uz",mark=null,cur=null,LGMAX=9;
+let VP={z:1,cx:null,cy:null},REG=[],DIS=[],RAIN=null,PTS=[],view="uz",mark=null,cur=null,LGMAX=8;
 
 /* ---------- geometriya ---------- */
 function prep(f){const g=f.geometry;f.polys=g.type==="Polygon"?[g.coordinates]:g.coordinates;let a=1e9,b=1e9,c=-1e9,d=-1e9;
@@ -342,7 +342,7 @@ function exportPNG(vk){
   PTS=DIS.filter(f=>f.v!=null).map(f=>({lat:f.properties.lat,lon:f.properties.lon,v:f.v}));
   GRID=grid&&grid.start===RAIN.start&&grid.end===RAIN.end&&Array.isArray(grid.mm)?grid:null;   // eskirgan to‘r ishlatilmaydi
   buildField();
-  LGMAX=Math.max(9,cls(Math.max(...PTS.map(p=>p.v),...(GRID?GRID.mm.filter(v=>v!=null):[]))));
+  LGMAX=Math.max(8,cls(Math.max(...PTS.map(p=>p.v),...(GRID?GRID.mm.filter(v=>v!=null):[]))));
   $("ttl").textContent=rangeTitle(RAIN.start,RAIN.end);
   const u=new Date(RAIN.updated).toLocaleString("ru-RU",{timeZone:"Asia/Tashkent",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
   $("ft").dataset.upd="Yangilangan: "+u;
