@@ -105,7 +105,10 @@ function buildFromGrid(){
       if(c)F[k]=s/c;else left++}
     if(!left)break}
   FG={x0:g.lon0,y0:g.lat0,nx,ny,F,step:g.step};
-  /* TUZATISH: to‘r (grid.json) va tuman qiymatlari (rain.json) turli manbalar, shuning uchun
+}
+function correctToPts(){
+  if(!FG)return;const F=FG.F,nx=FG.nx,ny=FG.ny,g={lon0:FG.x0,lat0:FG.y0,step:FG.step};
+  /* TUZATISH (oxirgi qadam): to‘r (grid.json) va tuman qiymatlari (rain.json) turli manbalar, shuning uchun
      xarita rangi yorliqlardagi raqamlarga mos kelmasdi. Tuman nuqtalaridagi farqni (qoldiq)
      Kriging bilan hisoblab, to‘r ustiga qo‘shamiz: sirt tuman qiymatlaridan o‘tadi. */
   const n=PTS.length;if(!n)return;
@@ -185,7 +188,7 @@ function anisoPost(){
   A=dirSmooth(A,nx,ny,step,ui,uj,SIG_ALONG);       // 2) o‘q bo‘ylab cho‘zish
   A=dirSmooth(A,nx,ny,step,pi,pj,SIG_ACROSS);      // 3) ko‘ndalangiga biroz yumshatish
   for(let k=0;k<A.length;k++)if(A[k]<0)A[k]=0;FG.F=A}
-const _bf=buildField;buildField=function(){_bf();anisoPost()};
+const _bf=buildField;buildField=function(){_bf();anisoPost();correctToPts()};
 
 /* ---------- Izoliniyalar (marching squares) + raqamlar ---------- */
 function chain(segs){const adj=new Map();segs.forEach((q,k)=>{for(const e of q){let a=adj.get(e);if(!a){a=[];adj.set(e,a)}a.push(k)}});
