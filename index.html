@@ -105,6 +105,23 @@ function buildFromGrid(){
       if(c)F[k]=s/c;else left++}
     if(!left)break}
   FG={x0:g.lon0,y0:g.lat0,nx,ny,F,step:g.step};
+  /* TUZATISH: to‘r (grid.json) va tuman qiymatlari (rain.json) turli manbalar, shuning uchun
+     xarita rangi yorliqlardagi raqamlarga mos kelmasdi. Tuman nuqtalaridagi farqni (qoldiq)
+     Kriging bilan hisoblab, to‘r ustiga qo‘shamiz: sirt tuman qiymatlaridan o‘tadi. */
+  const n=PTS.length;if(!n)return;
+  const ky=Math.cos(41.3*Math.PI/180),RR=0.4,s3=Math.sqrt(3)/RR,ker=d=>{const t=s3*d;return(1+t)*Math.exp(-t)};
+  const px=PTS.map(p=>p.lon*ky),py=PTS.map(p=>p.lat),res=PTS.map(p=>p.v-fieldAt(p.lon,p.lat));
+  const A=new Float64Array(n*n);
+  for(let i=0;i<n;i++)for(let j=0;j<=i;j++){const d=Math.hypot(px[i]-px[j],py[i]-py[j]);A[i*n+j]=A[j*n+i]=ker(d)+(i===j?0.02:0)}
+  for(let j=0;j<n;j++){let s=A[j*n+j];for(let k=0;k<j;k++)s-=A[j*n+k]*A[j*n+k];const dj=Math.sqrt(Math.max(s,1e-12));A[j*n+j]=dj;
+    for(let i=j+1;i<n;i++){let t=A[i*n+j];for(let k=0;k<j;k++)t-=A[i*n+k]*A[j*n+k];A[i*n+j]=t/dj}}
+  const al=Float64Array.from(res);
+  for(let i=0;i<n;i++){let s=al[i];for(let k=0;k<i;k++)s-=A[i*n+k]*al[k];al[i]=s/A[i*n+i]}
+  for(let i=n-1;i>=0;i--){let s=al[i];for(let k=i+1;k<n;k++)s-=A[k*n+i]*al[k];al[i]=s/A[i*n+i]}
+  const cut=7/s3,cut2=cut*cut;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=(g.lon0+i*g.step)*ky,y=g.lat0+j*g.step;let a=0;
+    for(let k=0;k<n;k++){const dx=x-px[k],dy=y-py[k],d2=dx*dx+dy*dy;if(d2>cut2)continue;a+=al[k]*ker(Math.sqrt(d2))}
+    F[j*nx+i]=Math.max(0,F[j*nx+i]+a)}
 }
 function buildField(){
   FG=null;if(GRID){buildFromGrid();return}
@@ -195,13 +212,13 @@ function isolines(ctx,G,gw,gh,sx,levels,inside,fs,LB,W,H){
     ctx.stroke()}
   ctx.font="700 "+fs+"px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
   for(const[L,p]of lp){const cum=[0];for(let k=1;k<p.length;k++)cum.push(cum[k-1]+Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]));
-    const tot=cum[cum.length-1];if(tot<80)continue;const txt=String(L),tw=ctx.measureText(txt).width;
+    const tot=cum[cum.length-1];if(tot<80)continue;const txt=LAB[EDGES.indexOf(L)],tw=ctx.measureText(txt).width;
     const ds=[];if(tot<320)ds.push(tot/2);else for(let d=130;d<tot-60;d+=260)ds.push(d);
     for(const d of ds){let k=1;while(k<cum.length-1&&cum[k]<d)k++;const q=p[k],a=p[Math.max(0,k-3)],b=p[Math.min(p.length-1,k+3)];
       let ang=Math.atan2(b[1]-a[1],b[0]-a[0]);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;
       const x=q[0],y=q[1],hx=Math.cos(ang)*tw/2,hy=Math.sin(ang)*tw/2;
       if(x<tw||y<fs||x>W-tw||y>H-fs)continue;if(!inside(x,y)||!inside(x-hx,y-hy)||!inside(x+hx,y+hy))continue;
-      if(LB.some(l=>Math.hypot(l[0]-x,l[1]-y)<70))continue;
+      if(LB.some(l=>Math.hypot(l[0]-x,l[1]-y)<90))continue;
       ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.lineWidth=3.2;ctx.strokeStyle="rgba(255,255,255,.95)";ctx.strokeText(txt,0,0);ctx.fillStyle="#0a141e";ctx.fillText(txt,0,0);ctx.restore();
       LB.push([x,y,x-tw/2-2,y-fs/2-2,x+tw/2+2,y+fs/2+2])}}}
 
@@ -331,7 +348,7 @@ function exportPNG(vk){
   const n=LGMAX+1,bw=(W-60)/n,ly=top+mh+14;
   for(let i=0;i<n;i++){ctx.fillStyle=COL[i];ctx.fillRect(30+i*bw,ly,bw,18);ctx.strokeStyle="#556";ctx.lineWidth=1;ctx.strokeRect(30+i*bw,ly,bw,18);
     ctx.fillStyle="#333";ctx.font="13px system-ui,sans-serif";ctx.textAlign="center";ctx.fillText(LAB[i],30+i*bw+bw/2,ly+24)}
-  ctx.textAlign="left";ctx.fillStyle="#555";ctx.font="13px system-ui,sans-serif";ctx.fillText("Yog'in miqdori, mm ("+RAIN.days+" kunlik yig'indi). Manba: Open-Meteo, "+RAIN.models.length+" modelli median ("+RAIN.models.join(", ")+"). "+$("ft").dataset.upd,30,ly+52);
+  ctx.textAlign="left";ctx.fillStyle="#555";ctx.font="13px system-ui,sans-serif";ctx.fillText("Yog'in miqdori, mm ("+RAIN.days+" kunlik yig'indi). Modellar: "+RAIN.models.join(", ")+". "+$("ft").dataset.upd,30,ly+52);
   c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="yogin_"+vk.replace(/[^a-z]/gi,"")+"_"+RAIN.start+".png";a.click()},"image/png")}
 
 /* ---------- yuklash ---------- */
@@ -346,7 +363,7 @@ function exportPNG(vk){
   $("ttl").textContent=rangeTitle(RAIN.start,RAIN.end);
   const u=new Date(RAIN.updated).toLocaleString("ru-RU",{timeZone:"Asia/Tashkent",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
   $("ft").dataset.upd="Yangilangan: "+u;
-  $("ft").textContent="Yangilangan: "+u+" (Toshkent vaqti). Manba: Open-Meteo, "+RAIN.models.length+" ta model ("+RAIN.models.join(", ")+") medianasi. "+(GRID?"Xarita ~"+Math.round(GRID.step*111)+" km li to‘r nuqtalari asosida silliq interpolyatsiya qilingan.":"Xarita tuman nuqtalari asosida interpolyatsiya qilingan.")+"";
+  $("ft").textContent="Yangilangan: "+u+" (Toshkent vaqti). Modellar: "+RAIN.models.join(", ")+". "+(GRID?"Xarita ~"+Math.round(GRID.step*111)+" km li to‘r nuqtalari asosida silliq interpolyatsiya qilingan.":"Xarita tuman nuqtalari asosida interpolyatsiya qilingan.")+"";
   render();
 }catch(e){$("ttl").textContent="Ma'lumot topilmadi";toast("data/ fayllari hali yaratilmagan. GitHub Actions'da 'update' ni ishga tushiring.")}})();
 </script></body></html>
