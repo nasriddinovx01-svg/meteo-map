@@ -1,11 +1,15 @@
 """Ko'p modelli (5 ta) 7 kunlik yog'in: Open-Meteo orqali, natija - modellar medianasi.
-API kalit KERAK EMAS.
+Open-Meteo uchun API kalit kerak emas.
+Ixtiyoriy:
+  OWM_KEY muhit o'zgaruvchisi - OpenWeather 5 kunlik prognozi (faqat tuman nuqtalari, to'liq kunlar)
+  data/dem.json yoki dem.json - relyef korreksiyasi
+  --agg median|mean|trimmed|max|min (yoki AGG muhit o'zgaruvchisi) - hisoblash turi
 Natija:
   data/rain.json  - tuman markazlari (jadval, qidiruv, yorliqlar uchun)
   data/grid.json  - O'zbekiston bo'ylab muntazam to'r (GRID_STEP daraja), xarita silliq chizilishi uchun
 """
-import json, math, statistics, sys, time, requests
-from datetime import datetime, timezone
+import argparse, json, math, os, statistics, sys, time, requests
+from datetime import datetime, timedelta, timezone
 
 URL = "https://api.open-meteo.com/v1/forecast"
 # nomzodlar (tartib bilan); ishlaydigan dastlabki 5 tasi olinadi
@@ -17,6 +21,100 @@ GRID_STEP = 0.25      # to'r qadami, daraja (0.25 ~ 21x28 km). Kerak bo'lsa 0.3 
 GRID_PARTS = 3        # to'r nuqtalari shuncha qismga bo'linadi
 GRID_WINDOW = 240     # to'r yig'ilishi uchun umumiy vaqt, soniya (4 daqiqa); GRID_PARTS ga teng bo'linadi (~80 s dan)
 GRID_BATCH = 50       # qism ichida bitta so'rovdagi nuqtalar soni
+
+AGGS = {"median": statistics.median,
+        "mean": statistics.fmean,
+        "trimmed": lambda v: statistics.fmean(sorted(v)[1:-1] if len(v) >= 4 else v),  # chetki 2 qiymatsiz
+        "max": max, "min": min}
+ap = argparse.ArgumentParser()
+ap.add_argument("--agg", choices=list(AGGS), default=os.getenv("AGG", "median"))
+AGG = ap.parse_args().agg
+if AGG not in AGGS:
+    sys.exit("AGG noto'g'ri: " + AGG)
+
+OWM_URL = "https://api.openweathermap.org/data/2.5/forecast"
+OWM_KEY = os.getenv("OWM_KEY") or os.getenv("owm_key")
+
+# relyef korreksiyasi: taxminiy (empirik) koeffitsiyentlar, stansiya ma'lumoti bilan sozlang
+DEM_K = 0.10              # har 1000 m balandlik farqiga +10% yog'in
+DEM_REF = 0.25            # solishtirma (o'rtacha) balandlik radiusi, daraja
+DEM_MIN, DEM_MAX = 0.7, 1.4
+
+
+def load_dem():
+    """Qo'llanadigan shakllar:
+      to'r:      {"lon0","lat0","step" (yoki "dlon","dlat"),"nx","ny","z":[...]}  qatorlar janubdan shimolga
+      nuqtalar:  [[lon,lat,z], ...] yoki [{"lon","lat","z"/"elev"}, ...]"""
+    path = next((x for x in ("data/dem.json", "dem.json") if os.path.exists(x)), None)
+    if not path:
+        print("dem.json yo'q: relyef korreksiyasi o'chirilgan")
+        return None
+    try:
+        with open(path, encoding="utf-8") as fh:
+            d = json.load(fh)
+        if isinstance(d, dict):
+            dx, dy = d.get("dlon", d.get("step")), d.get("dlat", d.get("step"))
+            if len(d["z"]) != d["nx"] * d["ny"]:
+                raise ValueError("z uzunligi nx*ny ga teng emas")
+            rows = [(d["lon0"] + (k % d["nx"]) * dx, d["lat0"] + (k // d["nx"]) * dy, z)
+                    for k, z in enumerate(d["z"])]
+        else:
+            rows = [(r["lon"], r["lat"], r.get("z", r.get("elev"))) if isinstance(r, dict) else r for r in d]
+        cells = {}
+        for x, y, z in rows:
+            if z is not None and z > -500:          # -9999 kabi bo'sh qiymatlar tashlanadi
+                cells.setdefault((math.floor(x / DEM_REF), math.floor(y / DEM_REF)), []).append((x, y, z))
+        return cells or None
+    except Exception as e:
+        print("OGOHLANTIRISH: dem.json o'qilmadi:", e)
+        return None
+
+
+DEM = load_dem()
+
+
+def relief(lat, lon):
+    """Yog'in ko'paytuvchisi: nuqta atrofdagi o'rtachadan baland bo'lsa >1, past bo'lsa <1."""
+    if not DEM:
+        return 1.0
+    cx, cy = math.floor(lon / DEM_REF), math.floor(lat / DEM_REF)
+    near = [p for a in (-1, 0, 1) for b in (-1, 0, 1) for p in DEM.get((cx + a, cy + b), [])]
+    if not near:
+        return 1.0
+    dist = lambda p: (p[1] - lat) ** 2 + ((p[0] - lon) * math.cos(math.radians(lat))) ** 2
+    ref = [p[2] for p in near if dist(p) <= DEM_REF ** 2]
+    if not ref:
+        return 1.0
+    z = min(near, key=dist)[2]
+    return min(DEM_MAX, max(DEM_MIN, 1 + DEM_K * (z - statistics.fmean(ref)) / 1000))
+
+
+def save(path, obj):
+    with open(path + ".tmp", "w", encoding="utf-8") as fh:
+        json.dump(obj, fh, separators=(",", ":"))
+    os.replace(path + ".tmp", path)
+
+
+def owm(p):
+    """{sana: mm} - faqat 8 ta 3 soatlik qadami to'liq kunlar. Xato bo'lsa {}."""
+    try:
+        r = requests.get(OWM_URL, params={"lat": p["lat"], "lon": p["lon"], "appid": OWM_KEY,
+                                          "units": "metric"}, timeout=30)
+        if r.status_code != 200:
+            print("OpenWeather xatosi: HTTP", r.status_code)
+            return r.status_code
+        acc = {}
+        for x in r.json()["list"]:
+            # dt - 3 soatlik oraliq oxiri; o'rtasi bo'yicha Toshkent sanasi (UTC+5)
+            day = datetime.fromtimestamp(x["dt"] - 5400 + 18000, timezone.utc).date().isoformat()
+            mm = x.get("rain", {}).get("3h", 0) + x.get("snow", {}).get("3h", 0)
+            acc.setdefault(day, []).append(mm)
+        return {d: sum(v) for d, v in acc.items() if len(v) == 8}
+    except Exception as e:
+        print("OpenWeather xatosi:", type(e).__name__)   # URL ichidagi kalit logga chiqmasin
+        return {}
+
+
 feats = json.load(open("data/districts.json", encoding="utf-8"))["features"]
 P = [f["properties"] for f in feats]
 
@@ -42,24 +140,38 @@ def series(daily, m, single):
     return daily.get("precipitation_sum_" + m) or (daily.get("precipitation_sum") if single else None)
 
 
-def run(points, models, batch, pause):
-    """Har nuqta uchun modellar 7 kunlik yig'indisining medianasi. Xato bo'lsa None qaytaradi."""
-    mm, used, days = [], {m: 0 for m, _ in models}, None
+def run(points, models, batch, pause, extra=None):
+    """Har nuqta uchun 7 kunlik yig'indi va kunlik qiymatlar (AGG bo'yicha). Xato bo'lsa None."""
+    mm, daily_mm, used, days = [], [], {m: 0 for m, _ in models}, None
+    f = AGGS[AGG]
     for i in range(0, len(points), batch):
         chunk = points[i:i + batch]
         data = call(chunk, [m for m, _ in models])
         if data is None or len(data) != len(chunk):
             return None
-        for loc in data:
+        for n, (p, loc) in enumerate(zip(chunk, data)):
             daily = loc["daily"]; days = days or daily["time"]
-            vals = []
+            sers, totals = [], []
             for m, _ in models:
                 a = series(daily, m, False)
-                if a and all(x is not None for x in a):
-                    vals.append(sum(a)); used[m] += 1
-            mm.append(round(statistics.median(vals), 1) if len(vals) >= 3 else None)
+                if not a:
+                    continue
+                sers.append(a)
+                if all(x is not None for x in a):
+                    totals.append(sum(a)); used[m] += 1
+            k = relief(p["lat"], p["lon"])
+            more = extra[i + n] if extra else {}
+            row = []
+            for t, day in enumerate(daily["time"]):
+                v = [a[t] for a in sers if a[t] is not None]
+                ok = len(v) >= 3              # OpenWeather yolg'iz o'zi yetarli emas
+                if ok and day in more:
+                    v.append(more[day])
+                row.append(round(f(v) * k, 1) if ok else None)
+            daily_mm.append(row)
+            mm.append(round(f(totals) * k, 1) if len(totals) >= 3 else None)
         time.sleep(pause)
-    return mm, used, days
+    return mm, used, days, daily_mm
 
 
 # 1) qaysi modellar ishlashini tekshiramiz
@@ -78,19 +190,31 @@ if len(models) < 3:
     print("Kamida 3 ta model kerak."); sys.exit(1)
 
 # 2) tuman markazlari -> data/rain.json
-res = run(P, models, 50, 3)
+extra, owm_ok = None, 0
+if OWM_KEY:
+    extra = []
+    for p in P:
+        v = owm(p)
+        if v in (401, 429):                 # kalit xato yoki limit: davom etish befoyda
+            break
+        extra.append(v if isinstance(v, dict) else {})
+        time.sleep(1.1)                     # bepul reja: daqiqasiga 60 so'rov
+    extra += [{}] * (len(P) - len(extra))
+    owm_ok = sum(bool(x) for x in extra)
+    print(f"OpenWeather: {owm_ok}/{len(P)} nuqta")
+res = run(P, models, 50, 3, extra)
 if res is None:
     print("Ma'lumot to'liq emas, eski ma'lumot saqlanadi."); sys.exit(1)
-mm, used, days = res
+mm, used, days, daily_mm = res
 if sum(x is None for x in mm) > len(mm) * 0.2:
     print("Juda ko'p bo'sh nuqta, eski ma'lumot saqlanadi."); sys.exit(1)
 
 names = [n for m, n in models if used[m] > len(P) * 0.5]
 now = datetime.now(timezone.utc).isoformat()
 out = {"updated": now, "models": names,
-       "days": len(days), "start": days[0], "end": days[-1], "mm": mm}
-with open("data/rain.json", "w", encoding="utf-8") as fh:
-    json.dump(out, fh, separators=(",", ":"))
+       "days": len(days), "start": days[0], "end": days[-1], "mm": mm,
+       "agg": AGG, "dates": days, "daily": daily_mm, "relief": bool(DEM), "owm_points": owm_ok}
+save("data/rain.json", out)
 print("tayyor:", out["start"], out["end"], names)
 
 
@@ -134,9 +258,10 @@ try:
                 want.append((j, i))
     pts = [{"lat": round(lat0 + j * s, 4), "lon": round(lon0 + i * s, 4)} for j, i in want]
     print("to'r nuqtalari:", len(pts), f"({nx}x{ny}, qadam {s}°)")
-    gmm, gdays = [], None
+    gmm, gdaily, gdays = [], [], None
     size = math.ceil(len(pts) / GRID_PARTS)
     slot = GRID_WINDOW / GRID_PARTS          # har bir qism uchun ajratilgan vaqt oralig'i
+    time.sleep(60)                            # tuman so'rovlaridan keyin daqiqalik limit tiklansin
     t0 = time.monotonic()
     for q in range(GRID_PARTS):
         part = pts[q * size:(q + 1) * size]
@@ -149,17 +274,21 @@ try:
         res = run(part, models, GRID_BATCH, 2)
         if res is None:
             raise RuntimeError(f"to'r {q + 1}-qismi to'liq emas")
-        gmm += res[0]; gdays = gdays or res[2]
+        gmm += res[0]; gdaily += res[3]; gdays = gdays or res[2]
         print(f"to'r {q + 1}/{GRID_PARTS}-qism tayyor: {len(part)} nuqta")
     if sum(x is None for x in gmm) > len(gmm) * 0.2:
         raise RuntimeError("to'rda juda ko'p bo'sh nuqta")
     flat = [None] * (nx * ny)
-    for (j, i), v in zip(want, gmm):
+    dflat = [[None] * (nx * ny) for _ in gdays]     # dflat[kun][katak]
+    for (j, i), v, row in zip(want, gmm, gdaily):
         flat[j * nx + i] = v
+        for t, x in enumerate(row):
+            dflat[t][j * nx + i] = x
     gout = {"updated": now, "start": gdays[0], "end": gdays[-1], "step": s,
-            "lon0": lon0, "lat0": lat0, "nx": nx, "ny": ny, "mm": flat}
-    with open("data/grid.json", "w", encoding="utf-8") as fh:
-        json.dump(gout, fh, separators=(",", ":"))
+            "lon0": lon0, "lat0": lat0, "nx": nx, "ny": ny, "mm": flat,
+            "agg": AGG, "dates": gdays, "daily": dflat, "relief": bool(DEM)}
+    save("data/grid.json", gout)
     print("to'r tayyor:", len(pts), "nuqta")
 except Exception as e:
-    print("OGOHLANTIRISH: to'r yangilanmadi (xarita tuman nuqtalaridan chiziladi):", e)
+    print("OGOHLANTIRISH: to'r yangilanmadi (eski grid.json qoladi):", e)
+    sys.exit(2)
